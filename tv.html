@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-tv-180.png">
+<title>My Planner TV</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --bg:#F2EFE9; --surface:#FFFFFF; --line:#E4DFD5; --rule:#EEEAE2;
+  --ink:#1B1E24; --ink2:#4A505B; --ink3:#878C96; --ink4:#B5B8BF;
+  --gold:#A9824A; --goldSoft:rgba(169,130,74,.1); --sun:#C2453A; --sat:#2F5FA8;
+  --font:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+
+html{font-size:min(calc(100vw / 120),calc(100vh / 67.5))}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere;font-feature-settings:'tnum' 1;
+  background:radial-gradient(70rem 35rem at 78% -10%,rgba(201,166,107,.13),transparent 60%),var(--bg)}
+body.nocursor,body.nocursor *{cursor:none!important}
+.stage{position:absolute;inset:0;padding:2.6rem 3rem 2.4rem;display:grid;grid-template-columns:31rem minmax(0,1fr);gap:2.4rem;transition:transform 2s ease}
+
+
+.left{display:flex;flex-direction:column;min-height:0}
+.brand{display:flex;align-items:center;gap:.8rem;font-size:1.05rem;font-weight:700;letter-spacing:.24em;color:var(--gold)}
+.brand i{width:.55rem;height:.55rem;border-radius:50%;background:var(--gold)}
+.clock{margin-top:1.4rem;display:flex;align-items:flex-end;gap:.9rem;line-height:.85}
+.clock .hm{font-size:9.2rem;font-weight:250;letter-spacing:-.05em}
+.clock .ap{font-size:2rem;font-weight:500;color:var(--ink3);padding-bottom:1rem}
+.date{margin-top:1.3rem;font-size:2.3rem;font-weight:600;letter-spacing:-.02em}
+.date small{display:block;font-size:1.15rem;font-weight:600;color:var(--ink3);letter-spacing:.18em;margin-top:.5rem}
+.next{margin-top:2rem;background:#1B1E24;color:#fff;border-radius:1.4rem;padding:1.4rem 1.6rem;box-shadow:0 1rem 2.6rem rgba(20,23,28,.18)}
+.next .k{font-size:.95rem;font-weight:700;letter-spacing:.22em;color:#E2C48F}
+.next .t{font-size:1.9rem;font-weight:650;margin-top:.55rem;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next .m{font-size:1.25rem;color:#C7CBD2;margin-top:.4rem;font-weight:500}
+.next .m b{color:#fff;font-weight:700}
+.next.none .t{font-size:1.5rem;color:#C7CBD2;font-weight:500}
+.today{margin-top:1.8rem;flex:1;min-height:0;background:var(--surface);border:1px solid var(--line);border-radius:1.4rem;padding:1.4rem 1.6rem;overflow:hidden;display:flex;flex-direction:column}
+.sec{font-size:.95rem;font-weight:700;letter-spacing:.22em;color:var(--gold);display:flex;align-items:center;justify-content:space-between}
+.sec span{color:var(--ink3);letter-spacing:.04em;font-size:1.05rem}
+.tlist{margin-top:.8rem;flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:.9rem;min-height:3.3rem;border-bottom:1px solid var(--rule);font-size:1.45rem}
+.row:last-child{border-bottom:0}
+.row .tm{flex:none;width:5rem;font-size:1.2rem;font-weight:650;color:var(--ink3)}
+.row .tt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
+.row.past{opacity:.38}
+.ring{flex:none;width:1rem;height:1rem;border-radius:50%;border:.2rem solid var(--c,#888)}
+.ring.f{background:var(--c,#888)}
+.chk{flex:none;width:1.25rem;height:1.25rem;border-radius:.32rem;border:.16rem solid #B3B7BF;display:grid;place-items:center;background:#fff}
+.chk.on{background:var(--ink);border-color:var(--ink)}
+.row.done .tt{color:var(--ink4);text-decoration:line-through}
+.empty{color:var(--ink3);font-size:1.3rem;padding:1.2rem 0}
+
+
+.right{display:grid;grid-template-rows:minmax(0,1.32fr) minmax(0,1fr);gap:1.8rem;min-height:0}
+.week{background:var(--surface);border:1px solid var(--line);border-radius:1.6rem;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));overflow:hidden;box-shadow:0 .1rem .2rem rgba(40,30,15,.04),0 1.2rem 3rem rgba(40,30,15,.06)}
+.day{border-right:1px solid var(--line);padding:1.1rem .95rem .8rem;min-width:0;min-height:0;display:flex;flex-direction:column}
+.day:last-child{border-right:0}
+.dh{display:flex;align-items:baseline;gap:.5rem;padding-bottom:.7rem;border-bottom:1px solid var(--rule);margin-bottom:.4rem}
+.dh .n{font-size:2.3rem;font-weight:300;letter-spacing:-.04em;line-height:1}
+.dh .w{font-size:1rem;font-weight:650;color:var(--ink3)}
+.day.sun .n{color:var(--sun)} .day.sat .n{color:var(--sat)}
+.day.is-today{background:#FBF7EE}
+.day.is-today .w{color:var(--gold)}
+.day.is-today .n{background:var(--gold);color:#fff;border-radius:.6rem;padding:.25rem .5rem .2rem;font-size:2rem;font-weight:500}
+.day.past .dh,.day.past .dis{opacity:.45}
+.dh{white-space:nowrap}
+.dis{flex:1;min-height:0;overflow:hidden}
+.di{display:flex;align-items:flex-start;gap:.5rem;font-size:1.08rem;line-height:1.35;padding:.38rem 0;min-width:0}
+.di .ring{margin-top:.3rem;width:.8rem;height:.8rem;border-width:.17rem}
+.di .chk{margin-top:.12rem;width:1rem;height:1rem;border-radius:.26rem;border-width:.14rem}
+.di .x{min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:550}
+.di .x b{font-weight:700;color:var(--ink3);font-size:.95rem;margin-right:.3rem}
+.di.done .x{color:var(--ink4);text-decoration:line-through}
+.di.task .x{font-weight:500;color:var(--ink2)}
+.more{font-size:.95rem;font-weight:700;color:var(--ink3);padding-top:.3rem}
+.bottom{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1.8rem;min-height:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:1.6rem;padding:1.3rem 1.5rem;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.memo-wrap{flex:1;min-height:0;margin-top:.9rem;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.4rem}
+.memo-big{min-height:0;overflow:hidden;font-size:1.4rem;line-height:2.6rem;white-space:pre-wrap;color:var(--ink);
+  background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(2.6rem - 1px),var(--rule) calc(2.6rem - 1px),var(--rule) 2.6rem)}
+.memo-ink{min-height:0;display:flex;align-items:flex-start;justify-content:flex-end}
+.memo-scale{position:relative;flex:none}
+.memo-page{position:absolute;left:0;top:0;width:460px;height:760px;transform-origin:0 0;background:#FFFEFB;border:1px solid #E7E2D7;border-radius:14px;overflow:hidden}
+.memo-page::before{content:'';position:absolute;left:24px;right:24px;top:44px;bottom:14px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,#F1EDE5 31px,#F1EDE5 32px)}
+.memo-text{position:absolute;inset:0;padding:44px 24px 14px 26px;font-size:16px;line-height:32px;white-space:pre-wrap;overflow:hidden;color:var(--ink)}
+.memo-img{position:absolute;border-radius:6px;overflow:hidden}
+.memo-img img{width:100%;height:100%;object-fit:cover;display:block}
+.memo-draw{position:absolute;left:0;top:0;width:100%;height:auto}
+.memo-empty{color:var(--ink3);font-size:1.3rem;align-self:center}
+.prog{display:flex;align-items:center;gap:.8rem}
+.prog-bar{width:8rem;height:.45rem;border-radius:99px;background:#ECE8E0;overflow:hidden}
+.prog-bar i{display:block;height:100%;background:var(--gold);border-radius:99px}
+.up{margin-top:.6rem;flex:1;min-height:0;overflow:hidden}
+.up .row{min-height:3rem;font-size:1.3rem}
+.up .row .tm{width:6.2rem;font-size:1.08rem}
+.foot{position:absolute;right:3rem;bottom:.8rem;font-size:.85rem;color:var(--ink4);font-weight:600;letter-spacing:.04em}
+.fs-btn{position:fixed;top:1rem;right:1rem;z-index:5;height:2.6rem;padding:0 1.1rem;border-radius:.8rem;border:0;background:#1B1E24;color:#fff;font:600 1rem var(--font);cursor:pointer;opacity:0;transition:opacity .3s}
+body.moving .fs-btn{opacity:1}
+.toast{position:fixed;left:50%;bottom:2rem;transform:translateX(-50%);background:#1B1E24;color:#fff;font-size:1.1rem;font-weight:600;padding:.8rem 1.4rem;border-radius:99px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <section class="left">
+    <div class="brand"><i></i>MY PLANNER</div>
+    <div class="clock"><span class="hm" id="hm">--:--</span><span class="ap" id="ap"></span></div>
+    <div class="date" id="date"></div>
+    <div class="next none" id="next"><div class="k">NEXT</div><div class="t">불러오는 중…</div></div>
+    <div class="today"><div class="sec">TODAY<span id="todayCount"></span></div><div class="tlist" id="todayList"></div></div>
+  </section>
+  <section class="right">
+    <div class="week" id="week"></div>
+    <div class="bottom">
+      <div class="card"><div class="sec">WEEKLY NOTE<span id="memoRange"></span></div><div class="memo-wrap" id="memoWrap"></div></div>
+      <div class="card"><div class="sec">UPCOMING<span class="prog" id="prog"></span></div><div class="up" id="up"></div></div>
+    </div>
+  </section>
+</div>
+<div class="foot" id="foot"></div>
+<button class="fs-btn" id="fsBtn">전체화면</button>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  function show(m){var b=document.getElementById('errbar');if(!b){b=document.createElement('div');b.id='errbar';b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#B4322A;color:#fff;font:600 15px/1.5 -apple-system,sans-serif;padding:12px 14px;border-radius:12px';document.body.appendChild(b);}b.textContent='화면 오류: '+m;}
+  window.addEventListener('error',function(e){show((e.message||'오류')+(e.lineno?' (줄 '+e.lineno+')':''));});
+  window.addEventListener('unhandledrejection',function(e){var r=e.reason;show(r&&r.message?r.message:String(r));});
+})();
+</script>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad2=n=>String(n).padStart(2,'0');
+const toStr=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const fromStr=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12);};
+const addD=(s,n)=>{const d=fromStr(s);d.setDate(d.getDate()+n);return toStr(d);};
+const KD=['일','월','화','수','목','금','토'],ED=['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'],EDS=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const EM=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const md=s=>(+s.slice(5,7))+'.'+pad2(+s.slice(8,10));
+const CHECK='<svg width="70%" height="70%" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const inGAS=!!(window.google&&google.script&&google.script.run);
+const isMock=!inGAS&&location.protocol==='file:';
+const API_URL='https:\/\/script.google.com\/macros\/s\/AKfycbwH468KLa2vl2-bmiR36-R_1X7GDcJ1jUc4fQWLUcj5nUFUr63DTCmlIcXYlsaoNQA\/exec';
+let KEY='';
+function api(fn,...a){
+  if(isMock) return Promise.resolve(Mock[fn](...a));
+  if(inGAS) return new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej).rpc(KEY,fn,a));
+  return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:KEY,name:fn,args:a})})
+    .then(r=>r.json()).then(j=>{ if(!j.ok) throw new Error(j.error||'오류'); return j.data; });
+}
+let D=null, lastDay=toStr(new Date()), lastLoad=0;
+let toastT; function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3000);}
+
+
+function tick(){
+  const n=new Date(), h=n.getHours();
+  $('#hm').textContent=((h%12)||12)+':'+pad2(n.getMinutes());
+  $('#ap').textContent=h<12?'오전':'오후';
+  const ds=toStr(n);
+  $('#date').innerHTML=`${n.getMonth()+1}월 ${n.getDate()}일 ${KD[n.getDay()]}요일<small>${ED[n.getDay()]} · ${n.getFullYear()}</small>`;
+  if(ds!==lastDay){ lastDay=ds; load(); }
+  else if(D&&n.getMinutes()!==lastMin) renderToday();
+  lastMin=n.getMinutes();
+}
+let lastMin=-1;
+function nowMin(){const n=new Date();return n.getHours()*60+n.getMinutes();}
+const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m;};
+
+
+async function load(){
+  try{ D=await api('getTv'); lastLoad=Date.now(); try{ localStorage.setItem('mp:tv',JSON.stringify(D)); }catch(_){} render(); $('#foot').textContent='업데이트 '+new Date().toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'}); }
+  catch(e){ if(!D){ try{ const c=localStorage.getItem('mp:tv'); if(c){ D=JSON.parse(c); render(); } }catch(_){} } $('#foot').textContent='오프라인 · 마지막으로 받은 내용 표시 중'; }
+}
+function render(){ renderToday(); renderWeek(); renderMemo(); renderUp(); }
+
+function renderToday(){
+  const t=lastDay, day=(D.days||[]).find(d=>d.date===t); const nm=nowMin();
+  const evs=day?day.events:[], tasks=day?day.tasks:[];
+  const timed=evs.filter(e=>!e.allDay);
+  const nx=timed.find(e=>toMin(e.start)>nm) || null;
+  const cur=timed.find(e=>toMin(e.start)<=nm && (e.end?toMin(e.end):toMin(e.start)+60)>nm && e.startDate===t);
+  const box=$('#next');
+  if(cur&&(!nx||toMin(nx.start)-nm>15)){
+    box.className='next'; box.innerHTML=`<div class="k">NOW</div><div class="t">${esc(cur.title)}</div><div class="m">${cur.start} – ${cur.end} · <b>진행 중</b></div>`;
+  }else if(nx){
+    const d=toMin(nx.start)-nm, left=d>=60?`${Math.floor(d/60)}시간 ${d%60?d%60+'분':''}`.trim():`${d}분`;
+    box.className='next'; box.innerHTML=`<div class="k">NEXT</div><div class="t">${nx.tag?`[${esc(nx.tag)}] `:''}${esc(nx.title)}</div><div class="m">${nx.start} 시작 · <b>${left} 후</b></div>`;
+  }else{ box.className='next none'; box.innerHTML='<div class="k">NEXT</div><div class="t">오늘 남은 일정이 없어요</div>'; }
+  let h='';
+  evs.forEach(e=>{ const past=!e.allDay&&(e.end?toMin(e.end):toMin(e.start)+60)<=nm&&e.endDate===t;
+    h+=`<div class="row${past?' past':''}"><span class="tm">${e.allDay?'종일':e.start}</span><span class="ring${e.allDay?' f':''}" style="--c:${esc(e.color)}"></span><span class="tt">${e.tag?`<b style="color:var(--ink3);font-weight:700">[${esc(e.tag)}]</b> `:''}${esc(e.title)}</span></div>`; });
+  tasks.forEach(k=>{ h+=`<div class="row${k.done?' done':''}"><span class="tm"></span><span class="chk${k.done?' on':''}" ${k.color&&!k.done?`style="border-color:${esc(k.color)}"`:''}>${k.done?CHECK:''}</span><span class="tt">${esc(k.title)}</span></div>`; });
+  $('#todayList').innerHTML=h||'<div class="empty">오늘은 비어 있어요</div>';
+  $('#todayCount').textContent=evs.length||tasks.length?`일정 ${evs.length} · 할 일 ${tasks.filter(x=>!x.done).length}`:'';
+  fitList($('#todayList'));
+}
+function renderWeek(){
+  const t=lastDay;
+  $('#week').innerHTML=D.days.map((d,i)=>{
+    const items=[...d.events.map(e=>`<div class="di"><span class="ring${e.allDay?' f':''}" style="--c:${esc(e.color)}"></span><span class="x">${e.allDay?'':`<b>${e.start}</b>`}${e.tag?`[${esc(e.tag)}] `:''}${esc(e.title)}</span></div>`),
+      ...d.tasks.map(k=>`<div class="di task${k.done?' done':''}"><span class="chk${k.done?' on':''}" ${k.color&&!k.done?`style="border-color:${esc(k.color)}"`:''}>${k.done?CHECK:''}</span><span class="x">${esc(k.title)}</span></div>`)];
+    return `<div class="day${i===0?' sun':''}${i===6?' sat':''}${d.date===t?' is-today':''}${d.date<t?' past':''}"><div class="dh"><span class="n">${+d.date.slice(8)}</span><span class="w">${KD[i]} ${EDS[i]}</span></div><div class="dis">${items.join('')}</div></div>`;
+  }).join('');
+  document.querySelectorAll('.day .dis').forEach(fitList);
+  const all=D.days.flatMap(d=>d.tasks), done=all.filter(x=>x.done).length;
+  $('#prog').innerHTML=all.length?`할 일 ${done}/${all.length}<span class="prog-bar"><i style="width:${done/all.length*100}%"></i></span>`:'';
+}
+
+function fitList(box){
+  if(!box) return; const old=box.querySelector('.more'); if(old) old.remove();
+  const kids=[...box.children]; kids.forEach(k=>k.style.display='');
+  const limit=box.clientHeight; if(!limit||box.scrollHeight<=limit+1) return;
+  const m=document.createElement('div'); m.className='more'; m.textContent='+0개 더'; box.appendChild(m);
+  let hidden=0;
+  for(let i=kids.length-1;i>=0&&box.scrollHeight>limit+1;i--){ kids[i].style.display='none'; hidden++; m.textContent=`+${hidden}개 더`; }
+}
+function renderMemo(){
+  const m=D.memo||{}, s=D.start, e=addD(s,6);
+  $('#memoRange').textContent=`${md(s)} – ${md(e)}`;
+  const txt=(m.text||'').replace(/\n+$/,''), ink=m.drawing||(m.images&&m.images.length);
+  const w=$('#memoWrap');
+  if(!txt.trim()&&!ink){ w.style.gridTemplateColumns='1fr'; w.innerHTML='<div class="memo-empty">이번 주 메모가 아직 없어요</div>'; return; }
+  w.style.gridTemplateColumns=ink?(txt.trim()?'minmax(0,1fr) auto':'1fr'):'1fr';
+  w.innerHTML=(txt.trim()?`<div class="memo-big">${esc(txt)}</div>`:'')+(ink?`<div class="memo-ink" id="memoInk"><div class="memo-scale" id="memoScale"><div class="memo-page" id="memoPage">
+    ${(m.images||[]).map(im=>`<div class="memo-img" style="left:${im.x}px;top:${im.y}px;width:${im.w}px;height:${im.h}px"><img src="${im.src}" alt=""></div>`).join('')}
+    ${m.drawing?`<img class="memo-draw" src="${m.drawing}" alt="">`:''}</div></div></div>`:'');
+  fitMemo();
+}
+function fitMemo(){
+  const box=$('#memoInk'),sc=$('#memoScale'),pg=$('#memoPage'); if(!sc) return;
+  const H=box.clientHeight||$('#memoWrap').clientHeight, W=$('#memoWrap').clientWidth*(box.previousElementSibling?0.5:1);
+  const s=Math.min(W/460,H/760);
+  sc.style.width=460*s+'px'; sc.style.height=760*s+'px'; pg.style.transform=`scale(${s})`;
+}
+function renderUp(){
+  const u=D.upcoming||[];
+  $('#up').innerHTML=u.length?u.map(e=>`<div class="row"><span class="tm">${md(e.date)} ${KD[fromStr(e.date).getDay()]}</span><span class="ring${e.allDay?' f':''}" style="--c:${esc(e.color)}"></span><span class="tt">${e.allDay?'':`<b style="color:var(--ink3);font-weight:650;margin-right:.5rem">${e.start}</b>`}${e.tag?`[${esc(e.tag)}] `:''}${esc(e.title)}</span></div>`).join('')
+    :'<div class="empty">앞으로 8일간 일정이 없어요</div>';
+  fitList($('#up'));
+}
+
+
+let moveT;
+document.addEventListener('mousemove',()=>{document.body.classList.remove('nocursor');document.body.classList.add('moving');clearTimeout(moveT);moveT=setTimeout(()=>{document.body.classList.add('nocursor');document.body.classList.remove('moving');},2500);});
+setInterval(()=>{const x=Math.round(Math.random()*8-4),y=Math.round(Math.random()*8-4);$('#stage').style.transform=`translate(${x}px,${y}px)`;},180000);
+$('#fsBtn').onclick=async()=>{
+  try{ const el=document.documentElement; if(document.fullscreenElement) await document.exitFullscreen(); else if(el.requestFullscreen) await el.requestFullscreen(); else throw 0; }
+  catch(e){ toast('브라우저 전체화면을 써 주세요 — 크롬·윈도우 F11, 맥 ⌃⌘F'); }
+};
+window.addEventListener('resize',()=>{ if(D){ render(); } });
+window.addEventListener('load',()=>{ if(D) render(); });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&Date.now()-lastLoad>60000) load(); });
+
+
+function mockInk(){const c=document.createElement('canvas');c.width=920;c.height=1520;const x=c.getContext('2d');x.strokeStyle='#1B1E24';x.lineWidth=6;x.lineCap='round';x.beginPath();x.moveTo(120,420);for(let i=0;i<14;i++)x.lineTo(160+i*45,420+(i%2?-50:40));x.stroke();x.strokeStyle='#C2453A';x.beginPath();x.arc(460,900,150,0,6.3);x.stroke();return c.toDataURL();}
+const Mock={getTv(){
+  const t=toStr(new Date()),d=new Date(),ws=addD(t,-d.getDay());
+  const ev=(o,title,start,end,c,allDay)=>({title,start:allDay?'':start,end:allDay?'':end,allDay:!!allDay,color:c,startDate:addD(ws,o),endDate:addD(ws,o)});
+  const E=[[ev(0,'주일 1부 예배','09:00','10:15','#5A6B87'),ev(0,'LIFT 예배','13:30','15:00','#4C5FD5'),ev(0,'구역모임 리더 미팅','15:30','16:30','#4C5FD5')],
+    [ev(1,'담임목사님 LAX 픽업','07:20','08:30','#5A6B87')],[ev(2,'교역자 회의','10:00','11:30','#5A6B87')],
+    [ev(3,'수요새벽 설교','05:30','06:30','#8A5CB8'),ev(3,'미디어국 회의','19:30','20:30','#C7832E')],
+    [ev(4,'하늘향기 마감','','','#C7832E',true),ev(4,'교육국 미팅','09:30','10:30','#2F8F6B'),ev(4,'심방','14:00','15:30','#C9566F'),ev(4,'LIFT 리더 기도회','20:00','21:00','#4C5FD5')],
+    [ev(5,'교육국 교사 모임','19:00','20:30','#2F8F6B')],[ev(6,'ONE SPIRIT 준비 모임','10:00','12:00','#2F8F6B'),ev(6,'개인 일정','18:00','20:00','#C9566F')]];
+  const T=[[['광고 영상 최종 확인',1]],[['사역보고서 메일 보내기',0],['주간 스케줄 PDF',1]],[['LIFTOFF RSVP 현황 공유',0],['잠언 본문 묵상',0,'#6B4FBB']],[['영어 자막 이미지 업로드',0]],[['예산안 초안 검토',0,'#C2453A'],['수련회 봉사자 명단',0]],[['야고보서 5장 설교 초안',0]],[['장보기',0]]];
+  return {start:ws,today:t,days:E.map((e,i)=>({date:addD(ws,i),events:e,tasks:T[i].map(([title,done,color])=>({title,done:!!done,color:color||''}))})),
+    memo:{text:'• 성탄 행사 큐시트 확정\n• 하늘향기 표지 사진 고르기\n• 수련회 장소 계약금 확인\n• 다음 주 LIFT 광고: 연말 파티 RSVP',drawing:mockInk(),images:[]},
+    upcoming:[{title:'교육국 교사 모임',date:addD(t,1),start:'19:00',color:'#2F8F6B'},{title:'ONE SPIRIT 준비 모임',date:addD(t,2),start:'10:00',color:'#2F8F6B'},{title:'성탄 준비 주간',date:addD(t,5),allDay:true,start:'',color:'#4C5FD5'},{title:'정기공동의회',date:addD(t,8),start:'14:00',color:'#5A6B87'}]};
+}};
+
+tick(); setInterval(tick,1000);
+function start(){ load(); setInterval(load,5*60*1000); }
+if(inGAS&&google.script.url){ google.script.url.getLocation(l=>{ KEY=((l&&l.parameter)||{}).k||''; start(); }); }
+else {
+  KEY=new URLSearchParams(location.search).get('k')||'';
+  try{ if(KEY) localStorage.setItem('mp:key',KEY); else KEY=localStorage.getItem('mp:key')||''; }catch(_){}
+  if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+  start();
+}
+})();
+</script>
+</body>
+</html>
