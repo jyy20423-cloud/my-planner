@@ -380,6 +380,17 @@ input[type=date].inp,input[type=time].inp{color-scheme:light}
   .dl{min-height:calc(var(--row) * 2 + 6px)}
   .item,.quick{font-size:15px}
   .page-r{padding:14px 12px 12px}
+  main{overflow-x:hidden}
+  .spread,.page-l,.page-r,.drow,.dg,.dl,.month,.tasks,.settings{min-width:0;max-width:100%}
+  .dock{flex-wrap:wrap;overflow:visible;margin:0;padding:0}
+  .dock .lk{max-width:100%}
+  .dock .lk-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .note-head{flex-wrap:wrap;row-gap:8px;column-gap:6px}
+  .note-head>div:first-child{flex:1 1 calc(100% - 60px);min-width:0;order:0}
+  .note-head .spacer,.note-head .note-state{display:none}
+  #fullBtn{order:1}
+  .ink-ops{order:2;flex:1 1 auto}
+  .mode-seg{order:3;margin-left:auto}
   .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(250,249,246,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px 8px max(8px,env(safe-area-inset-bottom))}
   .tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--ink4);padding:4px 0}
   .tabbar button.on{color:var(--ink)}
@@ -406,8 +417,8 @@ input[type=date].inp,input[type=time].inp{color-scheme:light}
   .st-grid{grid-template-columns:1fr}
   .lrow-url{display:none}
   .lrow-top{gap:2px}
-  .lrow-top .lk{margin-right:auto;max-width:52%}
-  .lrow-top .lk .lk-name{overflow:hidden;text-overflow:ellipsis}
+  .lrow-top .lk{margin-right:auto;max-width:52%;min-width:0;flex:0 1 auto}
+  .lrow-top .lk .lk-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
   .savebar{bottom:calc(82px + env(safe-area-inset-bottom));width:calc(100% - 24px);justify-content:space-between}
 }
 
@@ -604,7 +615,7 @@ const inGAS=!!(window.google&&google.script&&google.script.run);
 const isMock=!inGAS&&location.protocol==='file:';
 const isNetErr=e=>!!(e&&(e.offline||/network|connection|failed to fetch|load failed|offline|internet/i.test(String(e.message||e))));
 function api(fn,...args){
-  if(isMock) return new Promise((res,rej)=>setTimeout(()=>{ if(S.mockOffline){const e=new Error('오프라인');e.offline=true;setNet(false);return rej(e);} setNet(true); try{res(JSON.parse(JSON.stringify(Mock[fn](...args)??null)));}catch(e){rej(e);}},120));
+  if(isMock) return new Promise((res,rej)=>setTimeout(()=>{ if(S.mockOffline){const e=new Error('오프라인');e.offline=true;setNet(false);return rej(e);} setNet(true); try{res(JSON.parse(JSON.stringify(Mock[fn](...args)??null)));}catch(e){rej(e);}},S.mockDelay||120));
   if(inGAS) return new Promise((res,rej)=>google.script.run.withSuccessHandler(d=>{setNet(true);res(d);}).withFailureHandler(e=>{ if(isNetErr(e)){ setNet(false); try{e.offline=true;}catch(_){} } rej(e); }).rpc(S.key,fn,args));
   return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:S.key,name:fn,args})})
     .catch(()=>{ setNet(false); const e=new Error('오프라인 상태예요'); e.offline=true; throw e; })
@@ -633,14 +644,16 @@ async function flushOutbox(){
       const args=JSON.parse(JSON.stringify(op.args).replace(/"(tmp-[a-z0-9]+)"/g,(m,id)=>S.idMap[id]?'"'+S.idMap[id]+'"':m));
       let stop=false;
       try{ const r=await api(op.name,...args); if(op.tmp&&r&&r.id) S.idMap[op.tmp]=r.id; }
-      catch(e){ if(e.offline) stop=true; else toast('저장하지 못한 항목이 있어요: '+errMsg(e)); }
+      catch(e){ if(e.offline){ stop=true; S.hadOffline=true; } else toast('저장하지 못한 항목이 있어요: '+errMsg(e)); }
       if(stop) break;
       S.outbox.shift(); outboxSave(); did++;
     }
   } finally { flushing=false; }
-  if(did&&!S.outbox.length){ S.cache={}; toast('오프라인에서 바꾼 내용을 모두 저장했어요'); load(true); }
+  if(did&&!S.outbox.length){ if(S.hadOffline){ S.hadOffline=false; toast('오프라인에서 바꾼 내용을 모두 저장했어요'); } setTimeout(()=>{ if(!S.outbox.length) load(true); },150); }
 }
+const FAST=new Set(['addTask','updateTask','toggleTask','deleteTask','addEvent','updateEvent','deleteEvent']);
 async function write(name,...args){
+  if(FAST.has(name)){ const r=queueOp(name,args); if(S.online!==false) flushOutbox(); return r; }
   if(S.outbox.length){ const r=queueOp(name,args); if(S.online!==false) flushOutbox(); return r; }
   try{ return await api(name,...args); }
   catch(e){ if(e.offline) return queueOp(name,args); throw e; }
@@ -651,7 +664,7 @@ function queueOp(name,args){
   const op={name,args:JSON.parse(JSON.stringify(args))}; let ret=true;
   if(name==='addTask'){ op.tmp=newTmp(); ret=Object.assign({category:'',memo:'',alarm:'',color:''},args[0],{id:op.tmp,done:false,date:args[0].date||'',pending:true}); }
   if(name==='addNoteImage'){ op.tmp=newTmp(); ret={id:op.tmp}; }
-  S.outbox.push(op); outboxSave(); localApply(name,args,ret); S.queued=true;
+  S.outbox.push(op); S.opSeq=(S.opSeq||0)+1; if(S.online===false) S.hadOffline=true; outboxSave(); localApply(name,args,ret); S.queued=true;
   return ret;
 }
 
@@ -755,7 +768,7 @@ function fetchView(view,arg){
   return api('getSettings');
 }
 async function load(fresh){
-  const id=++S.req, key=viewKey(), view=S.view, arg=view==='week'?S.weekStart:S.ym;
+  const id=++S.req, key=viewKey(), view=S.view, arg=view==='week'?S.weekStart:S.ym, seq0=S.opSeq||0;
   setHeader();
   let painted=false;
   if(!fresh&&view!=='settings'){
@@ -767,6 +780,7 @@ async function load(fresh){
   try{
     const d=await fetchView(view,arg);
     if(id!==S.req) return;
+    if(view!=='settings'&&(painted||fresh)&&S.data&&!S.data.skeleton&&(S.outbox.length||(S.opSeq||0)!==seq0)) return;
     S.cache[key]=d; if(view!=='settings') cacheSet(key,d);
     const same=painted&&!S.data.skeleton&&JSON.stringify(stripMemo(d))===JSON.stringify(stripMemo(S.data));
     if(!same){ applyData(d); render(); }
@@ -784,7 +798,7 @@ function skeleton(view,arg){
 }
 function stripMemo(d){ if(!d||!d.memo) return d; const o=Object.assign({},d); o.memo={text:d.memo.text||''}; return o; }
 function reload(){
-  if(S.queued){ S.queued=false; const k=viewKey(); if(S.cache[k]){ applyData(JSON.parse(JSON.stringify(S.cache[k]))); render(); } toast('오프라인이라 기기에 저장했어요 · 연결되면 자동으로 올라가요'); return Promise.resolve(); }
+  if(S.queued){ S.queued=false; const k=viewKey(); if(S.cache[k]){ applyData(JSON.parse(JSON.stringify(S.cache[k]))); render(); if(S.online===false) toast('오프라인이라 기기에 저장했어요 · 연결되면 자동으로 올라가요'); return Promise.resolve(); } }
   return load(true);
 }
 let prefT;
