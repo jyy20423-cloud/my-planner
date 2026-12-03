@@ -24,7 +24,8 @@
   color-scheme:light;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:var(--bg);overflow:hidden;overscroll-behavior:none}
+html,body{height:100%;background:var(--bg);overflow:hidden;overscroll-behavior:none;touch-action:pan-y;max-width:100vw}
+main{overflow-x:hidden!important;overscroll-behavior-x:none;touch-action:pan-y}
 body{font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
   word-break:keep-all;overflow-wrap:anywhere;font-feature-settings:'tnum' 1;-webkit-tap-highlight-color:transparent;
   background:radial-gradient(1200px 520px at 75% -12%,rgba(201,166,107,.10),transparent 60%),var(--bg);background-attachment:fixed}
@@ -76,7 +77,7 @@ body{display:flex;flex-direction:column;height:100dvh}
 main{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px 26px 26px;display:flex;flex-direction:column;gap:14px}
 
 
-.dock{display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;flex:none;padding:2px;margin:-2px}
+.dock{display:flex;align-items:center;flex-wrap:wrap;gap:8px;overflow:visible;flex:none;padding:0;margin:0}
 .dock::-webkit-scrollbar{display:none}
 .lk{flex:none;display:flex;align-items:center;gap:9px;height:40px;padding:0 15px 0 7px;border-radius:13px;background:var(--surface);border:1px solid var(--line);box-shadow:0 1px 2px rgba(40,30,15,.03);
   font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;transition:transform .15s,border-color .15s,background .15s;white-space:nowrap}
@@ -165,7 +166,11 @@ body.loading .page-l .dl:empty{background-image:linear-gradient(90deg,transparen
 .ntool.on{background:var(--goldSoft);color:var(--gold)}
 .ntool:disabled{opacity:.28;pointer-events:none}
 .ink-ops{display:flex;align-items:center;gap:1px}
-.note-bar{display:flex;align-items:center;gap:4px;flex:none;margin:8px 0 2px;padding:5px 6px;background:var(--field);border:1px solid var(--line);border-radius:13px;overflow-x:auto;scrollbar-width:none}
+.note-bar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;flex:none;margin:8px 0 2px;padding:4px 6px;background:var(--field);border:1px solid var(--line);border-radius:13px;overflow:visible}
+.ngrp{display:flex;align-items:center;gap:1px}
+.note-bar .ntool{width:32px;height:32px}
+.note-bar .ink-c{width:26px;height:26px}
+.note-bar .ink-c i{width:15px;height:15px}
 .note-bar::-webkit-scrollbar{display:none}
 .nsep{flex:none;width:1px;height:22px;background:var(--line);margin:0 5px}
 .ink-c{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center}
@@ -385,12 +390,12 @@ input[type=date].inp,input[type=time].inp{color-scheme:light}
   .dock{flex-wrap:wrap;overflow:visible;margin:0;padding:0}
   .dock .lk{max-width:100%}
   .dock .lk-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .note-head{flex-wrap:wrap;row-gap:8px;column-gap:6px}
-  .note-head>div:first-child{flex:1 1 calc(100% - 60px);min-width:0;order:0}
+  .note-head{gap:4px}
+  .note-head>div:first-child{flex:1 1 auto;min-width:0}
   .note-head .spacer,.note-head .note-state{display:none}
-  #fullBtn{order:1}
-  .ink-ops{order:2;flex:1 1 auto}
-  .mode-seg{order:3;margin-left:auto}
+  .note-bar .ntool{width:clamp(32px,8.6vw,40px);height:clamp(32px,8.6vw,40px)}
+  .note-bar .ink-c{width:clamp(26px,7vw,32px);height:clamp(26px,7vw,32px)}
+  .quick,.tl-add input,#searchQ{font-size:max(16px,var(--fs))!important}
   .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(250,249,246,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px 8px max(8px,env(safe-area-inset-bottom))}
   .tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--ink4);padding:4px 0}
   .tabbar button.on{color:var(--ink)}
@@ -427,14 +432,10 @@ input[type=date].inp,input[type=time].inp{color-scheme:light}
 .img-layer{position:absolute;inset:0;z-index:2;pointer-events:none}
 .note-ink{z-index:3}
 .note-live{z-index:4}
-.notepage.m-img .img-layer{z-index:5;pointer-events:auto}
-.notepage.m-img .note-live{pointer-events:none}
-.page-r:has(.m-pen){border-color:var(--goldLine);box-shadow:0 0 0 1px var(--goldLine)}
+.note-live{cursor:text}
 .nimg{position:absolute;border-radius:6px;touch-action:none}
 .nimg img{width:100%;height:100%;object-fit:cover;border-radius:6px;display:block;box-shadow:0 4px 14px rgba(40,30,15,.18);user-select:none;-webkit-user-select:none;pointer-events:none}
-.notepage.m-img .nimg{cursor:move}
-.notepage.m-img .nimg::after{content:'';position:absolute;inset:-3px;border:1.5px dashed rgba(169,130,74,.5);border-radius:8px;pointer-events:none}
-.nimg.sel::after{border-style:solid!important;border-color:var(--gold)!important}
+.nimg.sel::after{content:'';position:absolute;inset:-3px;border:1.5px solid var(--gold);border-radius:8px;pointer-events:none}
 .nimg-x{position:absolute;top:-11px;right:-11px;width:24px;height:24px;border-radius:50%;background:#1B1E24;color:#fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.4);z-index:2}
 .nimg-h{position:absolute;right:-9px;bottom:-9px;width:20px;height:20px;border-radius:6px;background:var(--gold);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:nwse-resize;z-index:2}
 .nimg-up{position:absolute;inset:0;display:grid;place-items:center;background:rgba(255,255,255,.72);color:var(--ink);font-size:11px;font-weight:700;border-radius:6px}
@@ -744,7 +745,7 @@ async function init(){
   bind();
   await load();
   setTimeout(()=>{ flushOutbox(); offlinePack(); },2500);
-  if(params.draw==='1'&&S.view==='week'){setNoteMode('pen');toggleFull(true);}
+  if(params.draw==='1'&&S.view==='week'){toggleFull(true);}
 }
 
 function showKeyPrompt(){
@@ -900,12 +901,11 @@ function noteHTML(){
       <div><div class="note-kicker">WEEKLY NOTE</div><div class="note-range">${md(s)} – ${md(e)}</div></div>
       <span class="note-state" id="noteState"></span><span class="spacer"></span>
       <div class="ink-ops" id="inkOps"></div>
-      <div class="mode-seg" id="modeSeg"></div>
       <button class="ntool" data-n="full" id="fullBtn" title="크게 보기">${svg(I.expand,18,2)}</button>
     </div>
-    <div class="note-bar" id="noteBar" hidden></div>
+    <div class="note-bar" id="noteBar"></div>
     <div class="note-stage" id="noteStage"><div class="note-scale" id="noteScale"><div class="notepage" id="notePage" data-range="${rng}">
-      <textarea class="note-text" id="memoText" spellcheck="false" placeholder="키보드로 쓰거나, Apple Pencil로 바로 써 보세요">${esc(m.text||'')}</textarea>
+      <textarea class="note-text" id="memoText" spellcheck="false" placeholder="탭해서 글을 쓰고, Apple Pencil로 바로 그려 보세요">${esc(m.text||'')}</textarea>
       <div class="img-layer" id="imgLayer"></div>
       <canvas class="note-ink" id="noteInk" width="${NP.W*NP.K}" height="${NP.H*NP.K}"></canvas>
       <canvas class="note-live" id="noteLive" width="${NP.W*NP.K}" height="${NP.H*NP.K}"></canvas>
@@ -925,7 +925,7 @@ function initNote(){
   live.addEventListener('pointerdown',nDown); live.addEventListener('pointermove',nMove);
   ['pointerup','pointercancel'].forEach(t=>live.addEventListener(t,nUp));
   live.addEventListener('click',nClick);
-  const stylusGuard=e=>{ if(N.cur||[...e.touches].some(t=>t.touchType==='stylus')) e.preventDefault(); };
+  const stylusGuard=e=>{ if(N.cur||[...e.touches].some(t=>t.touchType==='stylus')){ e.preventDefault(); return; } if(e.type==='touchstart'&&e.touches.length===1&&imgHit(e.touches[0])) e.preventDefault(); };
   live.addEventListener('touchstart',stylusGuard,{passive:false});
   let tf=null;
   live.addEventListener('touchstart',e=>{ if(e.touches.length===2&&![...e.touches].some(t=>t.touchType==='stylus')){ tf={t:Date.now(),x:e.touches[0].clientX,y:e.touches[0].clientY}; } else if(e.touches.length>2) tf=null; },{passive:true});
@@ -974,57 +974,52 @@ function layoutNote(){
   sc.style.width=NP.W*s+'px'; sc.style.height=NP.H*s+'px'; pg.style.transform=`scale(${s})`; N.scale=s;
 }
 function setNoteState(t){const e=$('#noteState');if(e)e.textContent=t||'';}
-function setNoteMode(m){N.mode=m;N.sel=null;noteTools();renderImgs();}
 function noteTools(){
   const pg=$('#notePage'); if(!pg) return;
-  pg.classList.toggle('m-img',N.mode==='img'); pg.classList.toggle('m-pen',N.mode==='pen');
-  lc.style.touchAction=(N.mode==='pen'&&(!N.penSeen||N.finger))?'none':'pan-y';
-  $('#modeSeg').innerHTML=[['text',I.type,'글'],['pen',I.pen,'필기'],['img',I.image,'사진']].map(([v,ic,l])=>`<button data-n="mode" data-v="${v}" class="${N.mode===v?'on '+v:''}" title="${l}">${svg(ic,15,2)}<span class="ml">${l}</span></button>`).join('');
+  lc.style.touchAction='pan-y';
   $('#fullBtn').innerHTML=svg(N.full?I.shrink:I.expand,18,2);
-  const bar=$('#noteBar');
-  if(N.mode==='pen'){
-    const t=(v,ic,l)=>`<button class="ntool${N.tool===v?' on':''}" data-n="tool" data-v="${v}" title="${l}">${svg(ic,19,1.9)}</button>`;
-    bar.innerHTML=`${t('pen',I.pen,'펜')}${t('hl',I.hl,'형광펜')}${t('eraser',I.eraser,'지우개')}<span class="nsep"></span>
-      ${INKS.map(c=>`<button class="ink-c${N.color===c&&N.tool!=='eraser'?' on':''}" style="--c:${c}" data-n="color" data-v="${c}"><i></i></button>`).join('')}<span class="nsep"></span>
-      ${NSIZES.map(([v,px])=>`<button class="ntool sz${N.size===v?' on':''}" data-n="size" data-v="${v}"><i style="width:${px}px;height:${px}px"></i></button>`).join('')}<span class="nsep"></span>
-      <button class="ntool${N.finger?' on':''}" data-n="finger" title="손가락으로도 그리기">${svg(I.hand,18,1.8)}</button>`;
-    bar.hidden=false;
-  }else if(N.mode==='img'){
-    bar.innerHTML=`<button class="nbtn" data-n="addimg">${svg(I.plus,15,2.2)}사진 추가</button><span class="nhint">끌어서 옮기고, 모서리를 잡아 크기를 바꿔요</span>`;
-    bar.hidden=false;
-  }else bar.hidden=true;
+  const t=(v,ic,l)=>`<button class="ntool${N.tool===v?' on':''}" data-n="tool" data-v="${v}" title="${l}">${svg(ic,19,1.9)}</button>`;
+  $('#noteBar').innerHTML=`<span class="ngrp">${t('pen',I.pen,'펜')}${t('hl',I.hl,'형광펜')}${t('eraser',I.eraser,'지우개')}</span>
+    <span class="ngrp">${INKS.map(c=>`<button class="ink-c${N.color===c&&N.tool!=='eraser'?' on':''}" style="--c:${c}" data-n="color" data-v="${c}" title="펜 색"><i></i></button>`).join('')}</span>
+    <span class="ngrp">${NSIZES.map(([v,px])=>`<button class="ntool sz${N.size===v?' on':''}" data-n="size" data-v="${v}" title="굵기"><i style="width:${px}px;height:${px}px"></i></button>`).join('')}</span>
+    <span class="ngrp"><button class="ntool" data-n="addimg" title="사진 넣기">${svg(I.image,18,1.9)}</button></span>`;
 }
 
 
 function renderImgs(){
   const L=$('#imgLayer'); if(!L) return;
   L.innerHTML=N.imgs.map((im,i)=>`<div class="nimg${N.sel===i?' sel':''}" data-i="${i}" style="left:${im.x}px;top:${im.y}px;width:${im.w}px;height:${im.h}px">
-    <img src="${im.src}" alt="" draggable="false">${N.mode==='img'?`<button class="nimg-x" data-x="${i}" aria-label="삭제">${svg(I.x,13,2.6)}</button><span class="nimg-h" data-h="${i}"></span>`:''}${im.uploading?'<span class="nimg-up">올리는 중…</span>':''}</div>`).join('');
+    <img src="${im.src}" alt="" draggable="false">${N.sel===i?`<button class="nimg-x" data-x="${i}" aria-label="삭제">${svg(I.x,13,2.6)}</button><span class="nimg-h" data-h="${i}"></span>`:''}${im.uploading?'<span class="nimg-up">올리는 중…</span>':''}</div>`).join('');
 }
-function bindImgLayer(){
-  document.addEventListener('pointerdown',e=>{
-    if(N.mode!=='img') return;
-    const L=$('#imgLayer'); if(!L||!L.contains(e.target)) { return; }
-    const x=e.target.closest('[data-x]');
-    if(x){ e.preventDefault(); delImg(+x.dataset.x); return; }
-    const box=e.target.closest('.nimg');
-    if(!box){ N.sel=null; renderImgs(); return; }
-    e.preventDefault();
-    const i=+box.dataset.i, im=N.imgs[i]; if(im.uploading) return;
-    N.sel=i; const resize=!!e.target.closest('[data-h]');
-    const sx=e.clientX,sy=e.clientY,o={x:im.x,y:im.y,w:im.w,h:im.h},ar=o.h/o.w,sc=N.scale||1;
-    renderImgs();
-    const el=$(`#imgLayer .nimg[data-i="${i}"]`);
-    const mv=ev=>{
-      const dx=(ev.clientX-sx)/sc,dy=(ev.clientY-sy)/sc;
-      if(resize){ im.w=Math.max(40,Math.min(NP.W,o.w+dx)); im.h=im.w*ar; }
-      else{ im.x=Math.max(-im.w+30,Math.min(NP.W-30,o.x+dx)); im.y=Math.max(-im.h+30,Math.min(NP.H-30,o.y+dy)); }
-      if(el){el.style.left=im.x+'px';el.style.top=im.y+'px';el.style.width=im.w+'px';el.style.height=im.h+'px';}
-    };
-    const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
-      if(im.x!==o.x||im.y!==o.y||im.w!==o.w){syncImgs();write('updateNoteImage',N.start,im.id,{x:im.x,y:im.y,w:im.w,h:im.h}).catch(err=>toast('사진 위치 저장 실패: '+errMsg(err)));}};
-    document.addEventListener('pointermove',mv); document.addEventListener('pointerup',up); document.addEventListener('pointercancel',up);
-  });
+function nLogical(e){const r=lc.getBoundingClientRect();return{x:(e.clientX-r.left)*NP.W/r.width,y:(e.clientY-r.top)*NP.H/r.height};}
+function imgHit(e){
+  const p=nLogical(e), rr=Math.max(14,20/(N.scale||1));
+  if(N.sel!=null&&N.imgs[N.sel]){ const im=N.imgs[N.sel];
+    if(Math.hypot(p.x-(im.x+im.w),p.y-im.y)<=rr) return {i:N.sel,act:'del'};
+    if(Math.hypot(p.x-(im.x+im.w),p.y-(im.y+im.h))<=rr) return {i:N.sel,act:'resize'};
+  }
+  for(let i=N.imgs.length-1;i>=0;i--){ const im=N.imgs[i]; if(p.x>=im.x&&p.x<=im.x+im.w&&p.y>=im.y&&p.y<=im.y+im.h) return {i,act:'move'}; }
+  return null;
+}
+function startImg(e,h){
+  e.preventDefault();
+  if(h.act==='del'){ N.lastStroke=Date.now(); delImg(h.i); return; }
+  const i=h.i, im=N.imgs[i]; if(!im||im.uploading) return;
+  try{lc.setPointerCapture(e.pointerId);}catch(_){}
+  const ta=$('#memoText'); if(document.activeElement===ta) ta.blur();
+  N.sel=i; renderImgs();
+  const resize=h.act==='resize', sx=e.clientX, sy=e.clientY, o={x:im.x,y:im.y,w:im.w,h:im.h}, ar=o.h/o.w, sc=N.scale||1, pid=e.pointerId;
+  const el=$(`#imgLayer .nimg[data-i="${i}"]`);
+  const mv=ev=>{ if(ev.pointerId!==pid) return; ev.preventDefault();
+    const dx=(ev.clientX-sx)/sc,dy=(ev.clientY-sy)/sc;
+    if(resize){ im.w=Math.max(40,Math.min(NP.W,o.w+dx)); im.h=im.w*ar; }
+    else{ im.x=Math.max(-im.w+30,Math.min(NP.W-30,o.x+dx)); im.y=Math.max(-im.h+30,Math.min(NP.H-30,o.y+dy)); }
+    if(el){el.style.left=im.x+'px';el.style.top=im.y+'px';el.style.width=im.w+'px';el.style.height=im.h+'px';}
+  };
+  const up=ev=>{ if(ev.pointerId!==pid) return; lc.removeEventListener('pointermove',mv);lc.removeEventListener('pointerup',up);lc.removeEventListener('pointercancel',up);
+    N.lastStroke=Date.now();
+    if(im.x!==o.x||im.y!==o.y||im.w!==o.w){syncImgs();write('updateNoteImage',N.start,im.id,{x:im.x,y:im.y,w:im.w,h:im.h}).catch(err=>toast('사진 위치 저장 실패: '+errMsg(err)));}};
+  lc.addEventListener('pointermove',mv); lc.addEventListener('pointerup',up); lc.addEventListener('pointercancel',up);
 }
 function syncImgs(){ if(S.data&&S.data.start===N.start){S.data.memo=S.data.memo||{};S.data.memo.images=N.imgs.filter(x=>!x.uploading).map(x=>Object.assign({},x));} }
 async function delImg(i){
@@ -1055,29 +1050,33 @@ async function addImgFrom(img,type){
 
 function nPt(e){const r=lc.getBoundingClientRect();return{x:(e.clientX-r.left)*lc.width/r.width,y:(e.clientY-r.top)*lc.height/r.height,p:e.pointerType==='mouse'?.5:Math.max(.08,e.pressure||.5)};}
 function nDown(e){
-  if(N.mode==='img') return;
-  const pen=e.pointerType==='pen';
-  if(pen&&!N.penSeen){N.penSeen=true;noteTools();}
-  const draw=pen||(N.mode==='pen'&&(e.pointerType==='mouse'||(e.pointerType==='touch'&&(!N.penSeen||N.finger))));
-  if(!draw) return;
+  if(N.cur) return;
+  const pen=e.pointerType==='pen', mouse=e.pointerType==='mouse';
+  if(pen&&!N.penSeen) N.penSeen=true;
+  if(mouse&&e.button!==0) return;
+  if(!pen){ const h=imgHit(e); if(h){ startImg(e,h); return; } if(N.sel!=null){ N.sel=null; renderImgs(); } }
+  if(!pen) return;
   e.preventDefault(); try{lc.setPointerCapture(e.pointerId);}catch(_){}
-  const ta=$('#memoText'); if(document.activeElement===ta) ta.blur();
-  N.cur={tool:N.tool,color:N.color,size:N.size,pts:[nPt(e)],id:e.pointerId};
+  if(!mouse){ const ta=$('#memoText'); if(document.activeElement===ta) ta.blur(); }
+  N.cur={tool:N.tool,color:N.color,size:N.size,pts:[nPt(e)],id:e.pointerId,mouse,far:false};
 }
 function nMove(e){
   if(!N.cur||e.pointerId!==N.cur.id) return; e.preventDefault();
   const list=e.getCoalescedEvents?e.getCoalescedEvents():[e];
-  (list.length?list:[e]).forEach(ev=>{ N.cur.pts.push(nPt(ev)); if(N.cur.tool!=='hl') nSeg(nctx,N.cur,N.cur.pts.length-1); });
+  const c=N.cur;
+  (list.length?list:[e]).forEach(ev=>{ const q=nPt(ev); c.pts.push(q); if(!c.far&&Math.hypot(q.x-c.pts[0].x,q.y-c.pts[0].y)>5*NP.K) c.far=true; if(c.tool!=='hl'&&(c.far||!c.mouse)) nSeg(nctx,c,c.pts.length-1); });
+  if(c.mouse&&c.far&&!c.started){ c.started=true; const ta=$('#memoText'); if(document.activeElement===ta) ta.blur(); if(c.tool!=='hl'){ for(let i=1;i<c.pts.length-1;i++) nSeg(nctx,c,i); } }
   if(N.cur.tool==='hl'){lctx.clearRect(0,0,lc.width,lc.height);nStroke(lctx,N.cur);}
 }
 function nUp(e){
   if(!N.cur||(e.pointerId!==undefined&&e.pointerId!==N.cur.id)) return;
   const s=N.cur; N.cur=null; lctx.clearRect(0,0,lc.width,lc.height);
+  if(s.mouse&&!s.far){ nredraw(); return; }
   if(s.pts.length===1) nDot(nctx,s); else if(s.tool==='hl') nStroke(nctx,s);
   N.strokes.push(s); N.ops.push({t:'s'}); N.redo=[]; N.lastStroke=Date.now(); schedSave(); inkOps();
 }
 function nClick(e){
-  if(N.mode!=='text'||Date.now()-N.lastStroke<450) return;
+  if(Date.now()-N.lastStroke<450) return;
   const ta=$('#memoText'); const r=lc.getBoundingClientRect(); const y=(e.clientY-r.top)/(r.height/NP.H);
   const maxLines=Math.floor((NP.H-NP.TOP-14)/NP.LH);
   const idx=Math.max(0,Math.min(maxLines-1,Math.floor((y-NP.TOP)/NP.LH)));
@@ -1169,21 +1168,18 @@ function bindNote(){
   view.addEventListener('click',e=>{
     const b=e.target.closest('[data-n]'); if(!b) return;
     const a=b.dataset.n;
-    if(a==='mode') setNoteMode(b.dataset.v);
-    else if(a==='full') toggleFull();
+    if(a==='full') toggleFull();
     else if(a==='tool'){N.tool=b.dataset.v;noteTools();}
     else if(a==='color'){N.color=b.dataset.v;if(N.tool==='eraser')N.tool='pen';noteTools();}
     else if(a==='size'){N.size=+b.dataset.v;noteTools();}
     else if(a==='undo') inkUndo();
     else if(a==='redo') inkRedo();
     else if(a==='clear') inkClear();
-    else if(a==='finger'){N.finger=!N.finger;noteTools();toast(N.finger?'손가락으로도 그릴 수 있어요':'Apple Pencil로만 그려요 (손바닥 무시)');}
     else if(a==='addimg') $('#imgFile').click();
   });
   view.addEventListener('input',e=>{ if(e.target.id==='memoText') memoChanged(); });
   spreadMQ.addEventListener&&spreadMQ.addEventListener('change',()=>{autoFit();layoutNote();});
   window.addEventListener('resize',()=>{ if(S.view==='week') autoFit(); });
-  bindImgLayer();
 }
 
 
