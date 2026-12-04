@@ -432,6 +432,8 @@ input[type=date].inp,input[type=time].inp{color-scheme:light}
 .note-ink{z-index:3}
 .note-live{z-index:4}
 .note-live{cursor:text}
+.page-r.dropping{border-color:var(--gold);box-shadow:0 0 0 2px var(--goldLine),0 10px 30px rgba(169,130,74,.18)}
+.page-r.dropping .note-stage::after{content:'여기에 놓으면 사진이 들어가요';position:absolute;inset:8px;display:grid;place-items:center;border:2px dashed var(--gold);border-radius:14px;background:rgba(250,246,236,.82);color:var(--gold);font-weight:700;font-size:15px;pointer-events:none;z-index:9}
 .nimg{position:absolute;border-radius:6px;touch-action:none}
 .nimg img{width:100%;height:100%;object-fit:cover;border-radius:6px;display:block;box-shadow:0 4px 14px rgba(40,30,15,.18);user-select:none;-webkit-user-select:none;pointer-events:none}
 .nimg.sel::after{content:'';position:absolute;inset:-3px;border:1.5px solid var(--gold);border-radius:8px;pointer-events:none}
@@ -1028,18 +1030,51 @@ async function delImg(i){
 }
 function onImgFile(e){
   const f=e.target.files&&e.target.files[0]; e.target.value=''; if(!f) return;
-  const rd=new FileReader();
-  rd.onload=()=>{ const img=new Image(); img.onload=()=>addImgFrom(img,f.type); img.onerror=()=>toast('이미지를 열 수 없어요'); img.src=rd.result; };
-  rd.readAsDataURL(f);
+  if(!readImgFile(f,null)) toast('사진 파일만 넣을 수 있어요');
 }
-async function addImgFrom(img,type){
+function readImgFile(f,pos){
+  if(!f||!/^image\x2F/.test(f.type)) return false;
+  const rd=new FileReader();
+  rd.onload=()=>{ const img=new Image(); img.onload=()=>addImgFrom(img,f.type,pos); img.onerror=()=>toast('이미지를 열 수 없어요'); img.src=rd.result; };
+  rd.readAsDataURL(f); return true;
+}
+function dropPos(e,k){
+  if(!lc) return null; const r=lc.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) return null;
+  return {x:(e.clientX-r.left)*NP.W/r.width+k*16,y:(e.clientY-r.top)*NP.H/r.height+k*16};
+}
+function bindDrop(){
+  const view=$('#view'); let dz=0;
+  const inNote=e=>S.view==='week'&&e.target.closest&&e.target.closest('#pageR');
+  const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
+  view.addEventListener('dragenter',e=>{ if(!inNote(e)||!hasFiles(e)) return; e.preventDefault(); dz++; $('#pageR').classList.add('dropping'); });
+  view.addEventListener('dragover',e=>{ if(!inNote(e)||!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect='copy'; });
+  view.addEventListener('dragleave',e=>{ if(!inNote(e)) return; dz=Math.max(0,dz-1); if(!dz){ const p=$('#pageR'); if(p) p.classList.remove('dropping'); } });
+  view.addEventListener('drop',e=>{
+    if(!inNote(e)) return; e.preventDefault(); dz=0; const p=$('#pageR'); if(p) p.classList.remove('dropping');
+    const fs=[...(e.dataTransfer.files||[])]; let n=0;
+    fs.forEach(f=>{ if(readImgFile(f,dropPos(e,n))) n++; });
+    if(!n) toast('사진 파일만 넣을 수 있어요');
+  });
+  window.addEventListener('dragover',e=>{ if(hasFiles(e)) e.preventDefault(); });
+  window.addEventListener('drop',e=>{ if(hasFiles(e)&&!inNote(e)) e.preventDefault(); });
+  document.addEventListener('paste',e=>{
+    if(S.view!=='week'||!$('#notePage')) return;
+    const a=document.activeElement; if(a&&a!==document.body&&a.id!=='memoText'&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+    const fs=[...((e.clipboardData&&e.clipboardData.files)||[])].filter(f=>/^image\x2F/.test(f.type));
+    if(!fs.length) return; e.preventDefault(); fs.forEach(f=>readImgFile(f,null));
+  });
+}
+async function addImgFrom(img,type,pos){
   const max=1400, r=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
   const cw=Math.round(img.naturalWidth*r),ch=Math.round(img.naturalHeight*r);
   const cv=document.createElement('canvas'); cv.width=cw; cv.height=ch; cv.getContext('2d').drawImage(img,0,0,cw,ch);
   const url=type==='image/png'?cv.toDataURL('image/png'):cv.toDataURL('image/jpeg',.86);
   let w=Math.min(240,NP.W-60),h=w*ch/cw; if(h>NP.H-120){h=NP.H-120;w=h*cw/ch;}
   const n=N.imgs.length%5;
-  const im={id:'',src:url,x:Math.round((NP.W-w)/2+n*14),y:Math.round(NP.TOP+24+n*14),w,h,uploading:true};
+  let x0=(NP.W-w)/2+n*14, y0=NP.TOP+24+n*14;
+  if(pos){ x0=Math.max(0,Math.min(NP.W-w,pos.x-w/2)); y0=Math.max(0,Math.min(NP.H-h,pos.y-h/2)); }
+  const im={id:'',src:url,x:Math.round(x0),y:Math.round(y0),w,h,uploading:true};
   N.imgs.push(im); N.sel=N.imgs.length-1; renderImgs(); setNoteState('사진 올리는 중…');
   const start=N.start;
   try{ const r=await write('addNoteImage',start,url,{x:im.x,y:im.y,w:im.w,h:im.h}); im.id=r.id; im.uploading=false; if(N.start===start){renderImgs();syncImgs();setNoteState('저장됨');} }
@@ -1179,6 +1214,7 @@ function bindNote(){
   view.addEventListener('input',e=>{ if(e.target.id==='memoText') memoChanged(); });
   spreadMQ.addEventListener&&spreadMQ.addEventListener('change',()=>{autoFit();layoutNote();});
   window.addEventListener('resize',()=>{ if(S.view==='week') autoFit(); });
+  bindDrop();
 }
 
 
