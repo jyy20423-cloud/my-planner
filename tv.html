@@ -103,6 +103,8 @@ body.nocursor,body.nocursor *{cursor:none!important}
 body.moving .fs-btn{opacity:1}
 .toast{position:fixed;left:50%;bottom:2rem;transform:translateX(-50%);background:#1B1E24;color:#fff;font-size:1.1rem;font-weight:600;padding:.8rem 1.4rem;border-radius:99px;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.show{opacity:1}
+.hl{background:linear-gradient(100deg,rgba(255,226,84,0) .6%,rgba(255,226,84,.85) 2.2%,rgba(255,222,70,.62) 6%,rgba(255,222,70,.5) 92%,rgba(255,226,84,.8) 97%,rgba(255,226,84,0) 99.4%);border-radius:3px .6em .4em 4px;padding:.04em .28em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.done .hl{background:rgba(255,226,84,.25)}
 </style>
 </head>
 <body>
@@ -195,8 +197,8 @@ function renderToday(){
   }else{ box.className='next none'; box.innerHTML='<div class="k">NEXT</div><div class="t">오늘 남은 일정이 없어요</div>'; }
   let h='';
   evs.forEach(e=>{ const past=!e.allDay&&(e.end?toMin(e.end):toMin(e.start)+60)<=nm&&e.endDate===t;
-    h+=`<div class="row${past?' past':''}"><span class="tm">${e.allDay?'종일':e.start}</span><span class="ring${e.allDay?' f':''}" style="--c:${esc(e.color)}"></span><span class="tt">${e.tag?`<b style="color:var(--ink3);font-weight:700">[${esc(e.tag)}]</b> `:''}${esc(e.title)}</span></div>`; });
-  tasks.forEach(k=>{ h+=`<div class="row${k.done?' done':''}"><span class="tm"></span><span class="chk${k.done?' on':''}" ${k.color&&!k.done?`style="border-color:${esc(k.color)}"`:''}>${k.done?CHECK:''}</span><span class="tt">${esc(k.title)}</span></div>`; });
+    h+=`<div class="row${past?' past':''}"><span class="tm">${e.allDay?'종일':e.start}</span><span class="ring${e.allDay?' f':''}" style="--c:${esc(e.color)}"></span><span class="tt"><span class="${e.hl?'hl':''}">${e.tag?`<b style="color:var(--ink3);font-weight:700">[${esc(e.tag)}]</b> `:''}${esc(e.title)}</span></span></div>`; });
+  tasks.forEach(k=>{ h+=`<div class="row${k.done?' done':''}"><span class="tm"></span><span class="chk${k.done?' on':''}" ${k.color&&!k.done?`style="border-color:${esc(k.color)}"`:''}>${k.done?CHECK:''}</span><span class="tt"><span class="${k.hl?'hl':''}">${esc(k.title)}</span></span></div>`; });
   $('#todayList').innerHTML=h||'<div class="empty">오늘은 비어 있어요</div>';
   $('#todayCount').textContent=evs.length||tasks.length?`일정 ${evs.length} · 할 일 ${tasks.filter(x=>!x.done).length}`:'';
   fitList($('#todayList'));
@@ -204,8 +206,8 @@ function renderToday(){
 function renderWeek(){
   const t=lastDay;
   $('#week').innerHTML=D.days.map((d,i)=>{
-    const items=[...d.events.map(e=>`<div class="di"><span class="ring${e.allDay?' f':''}" style="--c:${esc(e.color)}"></span><span class="x">${e.allDay?'':`<b>${e.start}</b>`}${e.tag?`[${esc(e.tag)}] `:''}${esc(e.title)}</span></div>`),
-      ...d.tasks.map(k=>`<div class="di task${k.done?' done':''}"><span class="chk${k.done?' on':''}" ${k.color&&!k.done?`style="border-color:${esc(k.color)}"`:''}>${k.done?CHECK:''}</span><span class="x">${esc(k.title)}</span></div>`)];
+    const items=[...d.events.map(e=>`<div class="di"><span class="ring${e.allDay?' f':''}" style="--c:${esc(e.color)}"></span><span class="x">${e.allDay?'':`<b>${e.start}</b>`}<span class="${e.hl?'hl':''}">${e.tag?`[${esc(e.tag)}] `:''}${esc(e.title)}</span></span></div>`),
+      ...d.tasks.map(k=>`<div class="di task${k.done?' done':''}"><span class="chk${k.done?' on':''}" ${k.color&&!k.done?`style="border-color:${esc(k.color)}"`:''}>${k.done?CHECK:''}</span><span class="x"><span class="${k.hl?'hl':''}">${esc(k.title)}</span></span></div>`)];
     return `<div class="day${i===0?' sun':''}${i===6?' sat':''}${d.date===t?' is-today':''}${d.date<t?' past':''}"><div class="dh"><span class="n">${+d.date.slice(8)}</span><span class="w">${KD[i]} ${EDS[i]}</span></div><div class="dis">${items.join('')}</div></div>`;
   }).join('');
   document.querySelectorAll('.day .dis').forEach(fitList);
@@ -241,7 +243,7 @@ function fitMemo(){
 }
 function renderUp(){
   const u=D.upcoming||[];
-  $('#up').innerHTML=u.length?u.map(e=>`<div class="row"><span class="tm">${md(e.date)} ${KD[fromStr(e.date).getDay()]}</span><span class="ring${e.allDay?' f':''}" style="--c:${esc(e.color)}"></span><span class="tt">${e.allDay?'':`<b style="color:var(--ink3);font-weight:650;margin-right:.5rem">${e.start}</b>`}${e.tag?`[${esc(e.tag)}] `:''}${esc(e.title)}</span></div>`).join('')
+  $('#up').innerHTML=u.length?u.map(e=>`<div class="row"><span class="tm">${md(e.date)} ${KD[fromStr(e.date).getDay()]}</span><span class="ring${e.allDay?' f':''}" style="--c:${esc(e.color)}"></span><span class="tt">${e.allDay?'':`<b style="color:var(--ink3);font-weight:650;margin-right:.5rem">${e.start}</b>`}<span class="${e.hl?'hl':''}">${e.tag?`[${esc(e.tag)}] `:''}${esc(e.title)}</span></span></div>`).join('')
     :'<div class="empty">앞으로 8일간 일정이 없어요</div>';
   fitList($('#up'));
 }

@@ -131,7 +131,7 @@ body.loading .page-l .dl:empty{background-image:linear-gradient(90deg,transparen
 .ring{flex:none;width:9px;height:9px;border-radius:50%;border:1.9px solid var(--c,#888)}
 .ev.allday .ring{background:var(--c,#888)}
 .ev-time{flex:none;font-size:11.5px;color:var(--ink3);font-weight:600;min-width:36px;letter-spacing:.01em}
-.ev-title,.t-title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev-title,.t-title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:4px;margin-left:-4px}
 .ev-title{font-weight:500;color:var(--ink)}
 .ev-tag{font-weight:700;color:var(--ink3);margin-right:4px;font-size:.92em;letter-spacing:-.01em}
 .t-title{color:var(--ink2)}
@@ -432,6 +432,13 @@ input[type=date].inp,input[type=time].inp{color-scheme:light}
 .note-ink{z-index:3}
 .note-live{z-index:4}
 .note-live{cursor:text}
+.hl{background:linear-gradient(100deg,rgba(255,226,84,0) .6%,rgba(255,226,84,.85) 2.2%,rgba(255,222,70,.62) 6%,rgba(255,222,70,.5) 92%,rgba(255,226,84,.8) 97%,rgba(255,226,84,0) 99.4%);
+  border-radius:3px .6em .4em 4px;padding:.06em .3em;margin:0 -.3em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.done .hl{background:rgba(255,226,84,.25)}
+.item,.trow{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.item.pressing,.trow.pressing{background:rgba(255,226,84,.22);transition:background .45s}
+.hl-btn{margin-left:auto;margin-right:6px;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line);font-size:12.5px;font-weight:650;color:var(--ink3);background:var(--field)}
+.hl-btn.on{background:#FFE678;border-color:#F0CF4A;color:#5A4500}
 .page-r.dropping{border-color:var(--gold);box-shadow:0 0 0 2px var(--goldLine),0 10px 30px rgba(169,130,74,.18)}
 .page-r.dropping .note-stage::after{content:'여기에 놓으면 사진이 들어가요';position:absolute;inset:8px;display:grid;place-items:center;border:2px dashed var(--gold);border-radius:14px;background:rgba(250,246,236,.82);color:var(--gold);font-weight:700;font-size:15px;pointer-events:none;z-index:9}
 .nimg{position:absolute;border-radius:6px;touch-action:none}
@@ -653,7 +660,7 @@ async function flushOutbox(){
   } finally { flushing=false; }
   if(did&&!S.outbox.length){ if(S.hadOffline){ S.hadOffline=false; toast('오프라인에서 바꾼 내용을 모두 저장했어요'); } setTimeout(()=>{ if(!S.outbox.length) load(true); },150); }
 }
-const FAST=new Set(['addTask','updateTask','toggleTask','deleteTask','addEvent','updateEvent','deleteEvent']);
+const FAST=new Set(['setHighlight','addTask','updateTask','toggleTask','deleteTask','addEvent','updateEvent','deleteEvent']);
 async function write(name,...args){
   if(FAST.has(name)){ const r=queueOp(name,args); if(S.online!==false) flushOutbox(); return r; }
   if(S.outbox.length){ const r=queueOp(name,args); if(S.online!==false) flushOutbox(); return r; }
@@ -685,6 +692,10 @@ function localApply(name,a,ret){
   else if(name==='toggleTask') eachCache(d=>{ let ch=false; taskLists(d).forEach(o=>o.list.forEach(t=>{ if(t.id===a[0]){ t.done=a[1]; ch=true; } })); return ch; });
   else if(name==='updateTask'){ const t=findTaskAny(a[0]); if(!t) return; removeTask(a[0]); insertTask(Object.assign(t,a[1],{date:a[1].date||''})); }
   else if(name==='deleteTask') removeTask(a[0]);
+  else if(name==='setHighlight'){
+    if(a[0]==='task') eachCache(d=>{ let ch=false; taskLists(d).forEach(o=>o.list.forEach(t=>{ if(t.id===a[1]){ t.hl=a[3]; ch=true; } })); return ch; });
+    else eachCache(d=>{ let ch=false; (d.days||[]).forEach(x=>x.events.forEach(e=>{ if(e.id===a[1]&&e.startDate===a[2]){ e.hl=a[3]; ch=true; } })); return ch; });
+  }
   else if(name==='addEvent'){ const o=a[0]; insertEvent({id:newTmp(),calId:'',title:o.title,allDay:!o.start,start:o.start||'',end:o.end||'',startDate:o.date,endDate:o.endDate||o.date,color:catColor(o.category)||'#A9824A',tag:'',category:o.category||'',location:o.location||'',editable:false,pending:true}); }
   else if(name==='updateEvent'){ const e=findEventAny(a[1]); if(!e) return; const o=a[2]; removeEvent(a[1]); insertEvent(Object.assign(e,{title:o.title,allDay:!o.start,start:o.start||'',end:o.end||'',startDate:o.date,endDate:o.endDate||o.date,location:o.location||'',category:o.category||e.category})); }
   else if(name==='deleteEvent') removeEvent(a[1]);
@@ -859,13 +870,13 @@ function render(){
 function evKey(e){const k='e'+Object.keys(S.evMap).length;S.evMap[k]=e;return k;}
 function evHTML(e){
   return `<div class="item ev${e.allDay?' allday':''}" style="--c:${esc(e.color)}" data-act="ev" data-key="${evKey(e)}" title="${esc(e.title)}">
-    <span class="ring"></span>${e.allDay?'':`<span class="ev-time">${e.start}</span>`}<span class="ev-title">${e.tag?`<b class="ev-tag">[${esc(e.tag)}]</b>`:''}${esc(e.title)}</span></div>`;
+    <span class="ring"></span>${e.allDay?'':`<span class="ev-time">${e.start}</span>`}<span class="ev-title"><span class="${e.hl?'hl':''}">${e.tag?`<b class="ev-tag">[${esc(e.tag)}]</b>`:''}${esc(e.title)}</span></span></div>`;
 }
 function taskHTML(t){
   const c=catColor(t.category);
   return `<div class="item task${t.done?' done':''}${t.color?' tc':''}" ${t.color?`style="--tc:${esc(t.color)}"`:''} data-act="task" data-id="${esc(t.id)}">
     <button class="chk" data-act="toggle" data-id="${esc(t.id)}" aria-label="완료">${t.done?CHECK:''}</button>
-    <span class="t-title">${esc(t.title)}</span>
+    <span class="t-title"><span class="${t.hl?'hl':''}">${esc(t.title)}</span></span>
     ${t.rid?`<span class="t-rep" title="반복">${svg(I.repeat,12,2)}</span>`:''}
     ${t.alarm&&!t.done?`<span class="t-alarm" title="알림 ${t.alarm.slice(11)}">${svg(I.bell,11,2.2)}<span class="t-at">${t.alarm.slice(11)}</span></span>`:''}
     ${c?`<span class="t-dot" style="--c:${c}"></span>`:''}</div>`;
@@ -1266,6 +1277,7 @@ function bind(){
   $('#addBtn').onclick=$('#fab').onclick=()=>openEditor({date:defaultDate()});
 
   const view=$('#view');
+  bindHighlight();
   view.addEventListener('click',e=>{
     const a=e.target.closest('[data-act]'); if(!a)return;
     const act=a.dataset.act;
@@ -1329,7 +1341,7 @@ function monthHTML(){
     const w=i%7,max=3,evs=day.events,open=day.tasks.filter(t=>!t.done).length;
     h+=`<div class="mcell${day.inMonth?'':' out'}${w===0?' sun':''}${w===6?' sat':''}${day.date===S.today?' today':''}${day.date===S.selDay?' sel':''}" data-act="mday" data-date="${day.date}">
       <span class="mnum">${+day.date.slice(8)}</span>
-      ${evs.slice(0,max).map(e=>`<div class="mev" style="--c:${esc(e.color)}"><span class="ring"></span>${e.allDay?'':`<b>${e.start}</b>`}<span>${e.tag?`[${esc(e.tag)}] `:''}${esc(e.title)}</span></div>`).join('')}
+      ${evs.slice(0,max).map(e=>`<div class="mev" style="--c:${esc(e.color)}"><span class="ring"></span>${e.allDay?'':`<b>${e.start}</b>`}<span class="${e.hl?'hl':''}">${e.tag?`[${esc(e.tag)}] `:''}${esc(e.title)}</span></div>`).join('')}
       ${evs.length>max?`<div class="mmore">+${evs.length-max}</div>`:''}
       ${open?`<div class="mtask"><i></i>할 일 ${open}</div>`:''}
       <div class="mdots">${evs.slice(0,4).map(e=>`<i class="${e.allDay?'a':''}" style="--c:${esc(e.color)}"></i>`).join('')}${open?'<i class="t"></i>':''}</div>
@@ -1365,7 +1377,7 @@ function tasksHTML(){
       const c=catColor(t.category);
       return `<div class="trow task${t.done?' done':''}" data-act="task" data-id="${esc(t.id)}">
         <button class="chk" data-act="toggle" data-id="${esc(t.id)}" aria-label="완료">${t.done?CHECK:''}</button>
-        <span class="t-title">${esc(t.title)}</span>
+        <span class="t-title"><span class="${t.hl?'hl':''}">${esc(t.title)}</span></span>
         <span class="meta">${t.alarm&&!t.done?`<span class="t-alarm">${svg(I.bell,11,2.2)}${md(t.alarm)} ${t.alarm.slice(11)}</span>`:''}${t.date?`${md(t.date)} ${KD[dow(t.date)]}`:''}${c?`<span class="t-dot" style="--c:${c}"></span>`:''}</span></div>`;
     }).join('')+'</section>';
   });
@@ -1500,6 +1512,37 @@ async function saveSettingsNow(){
 }
 
 
+function hlTarget(el){
+  if(!el) return null;
+  if(el.dataset.act==='task'){ const t=findTask(el.dataset.id); return t?{kind:'task',obj:t}:null; }
+  if(el.dataset.act==='ev'){ const ev=S.evMap[el.dataset.key]; return ev?{kind:'event',obj:ev}:null; }
+  return null;
+}
+async function toggleHl(kind,o){
+  if(!o) return;
+  if(String(o.id||'').indexOf('tmp')===0||o.pending){ toast('저장이 끝난 뒤에 형광펜을 칠할 수 있어요'); return; }
+  const on=!o.hl; o.hl=on;
+  if(navigator.vibrate) try{navigator.vibrate(12);}catch(_){}
+  try{ await write('setHighlight',kind,o.id,kind==='task'?(o.date||''):o.startDate,on,o.title); }
+  catch(e){ o.hl=!on; toast('형광펜 저장 실패: '+errMsg(e)); }
+  reload(); if(E&&((E.task&&E.task.id===o.id)||(E.ev&&E.ev.id===o.id))){ if(E.task) E.task.hl=on; if(E.ev) E.ev.hl=on; renderEditor(); }
+  toast(on?'형광펜을 칠했어요':'형광펜을 지웠어요');
+}
+function bindHighlight(){
+  const view=$('#view'); let lp=null;
+  const sel='.item[data-act="task"],.item[data-act="ev"],.trow[data-act="task"]';
+  const cancel=()=>{ if(lp){ clearTimeout(lp.t); if(lp.el) lp.el.classList.remove('pressing'); lp=null; } };
+  view.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'||e.target.closest('.chk,input,button')) return;
+    const el=e.target.closest(sel); if(!el) return;
+    cancel(); lp={x:e.clientX,y:e.clientY,el,t:setTimeout(()=>{ const h=hlTarget(el); el.classList.remove('pressing'); lp=null; S.noClick=Date.now(); if(h) toggleHl(h.kind,h.obj); },480)};
+    el.classList.add('pressing');
+  });
+  view.addEventListener('pointermove',e=>{ if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>9) cancel(); });
+  ['pointerup','pointercancel','scroll'].forEach(t=>view.addEventListener(t,cancel,true));
+  view.addEventListener('click',e=>{ if(S.noClick&&Date.now()-S.noClick<700){ e.stopPropagation(); e.preventDefault(); S.noClick=0; } },true);
+  view.addEventListener('contextmenu',e=>{ const el=e.target.closest(sel); if(!el) return; e.preventDefault(); if(e.pointerType==='touch'||(S.noClick&&Date.now()-S.noClick<700)) return; const h=hlTarget(el); if(h) toggleHl(h.kind,h.obj); });
+}
 async function toggleTask(id){
   const t=findTask(id); if(!t)return;
   t.done=!t.done; render();
@@ -1561,7 +1604,8 @@ function alarmOptions(allDay){
 }
 function renderEditor(){
   const k=E.kind,d=k==='task'?E.tDraft:E.eDraft;
-  let h=`<div class="sheet-head"><span class="sheet-title">${E.isNew?'새로 추가':(k==='task'?'할 일':'일정')}</span><button class="icon-btn" data-ed="close" aria-label="닫기">${svg(I.x,18,2)}</button></div>`;
+  const hlObj=E.isNew?null:(k==='task'?E.task:E.ev);
+  let h=`<div class="sheet-head"><span class="sheet-title">${E.isNew?'새로 추가':(k==='task'?'할 일':'일정')}</span>${hlObj?`<button class="hl-btn${hlObj.hl?' on':''}" data-ed="hl" title="형광펜">${svg(I.hl,16,2)}<span>형광펜</span></button>`:''}<button class="icon-btn" data-ed="close" aria-label="닫기">${svg(I.x,18,2)}</button></div>`;
   if(E.isNew) h+=`<div class="seg seg-full"><button data-ed="kind" data-k="task" class="${k==='task'?'on':''}"><span class="chk" style="width:13px;height:13px"></span>할 일</button><button data-ed="kind" data-k="event" class="${k==='event'?'on':''}"><span class="ring" style="--c:var(--gold)"></span>일정</button></div>`;
   if(k==='event'&&!E.isNew&&!E.ev.editable){
     const ev=E.ev;
@@ -1604,6 +1648,7 @@ function bindEditor(){
     const b=e.target.closest('[data-ed]'); if(!b||!E)return;
     const a=b.dataset.ed;
     if(a==='close')closeEditor();
+    else if(a==='hl'){ toggleHl(E.kind==='task'?'task':'event',E.kind==='task'?findTask(E.task.id)||E.task:E.ev); }
     else if(a==='kind'){const t=E.tDraft,v=E.eDraft;if(b.dataset.k==='event'){v.title=t.title;v.date=t.date||S.today;v.endDate=v.date;v.category=t.category;v.memo=t.memo;}else{t.title=v.title;t.date=v.date;t.category=v.category;t.memo=v.memo;}E.kind=b.dataset.k;renderEditor();}
     else if(a==='cat'){const d=E.kind==='task'?E.tDraft:E.eDraft;d.category=d.category===b.dataset.c?'':b.dataset.c;renderEditor();}
     else if(a==='tcol'){E.tDraft.color=b.dataset.c;renderEditor();}
@@ -1676,12 +1721,12 @@ const Mock=(()=>{
   const col=n=>(C.find(c=>c.name===n)||{}).color||'#7A8597';
   let n=0;const ev=(off,title,start,end,cat,allDay,len)=>({id:'e'+(++n),calId:'cal',title,allDay:!!allDay,start:allDay?'':start,end:allDay?'':end,startDate:addD(ws,off),endDate:addD(ws,off+(len||0)),color:col(cat),calName:'jyy20423@gmail.com',tag:cat==='담임목사님'?'담임목사':cat==='LIFT'?'LIFT':'',location:'',category:cat||'',recurring:false,editable:true});
   let events=[ev(0,'주일 1부 예배','09:00','10:15','담임목사님'),ev(0,'LIFT 예배','13:30','15:00','LIFT'),ev(0,'구역모임 리더 미팅','15:30','16:30','LIFT'),
-    ev(1,'담임목사님 LAX 픽업','07:20','08:30','담임목사님'),ev(2,'교역자 회의','10:00','11:30','담임목사님'),ev(3,'수요새벽 설교','05:30','06:30','설교'),ev(3,'미디어국 회의','19:30','20:30','미디어국'),
+    ev(1,'담임목사님 LAX 픽업','07:20','08:30','담임목사님'),Object.assign(ev(2,'교역자 회의','10:00','11:30','담임목사님'),{hl:true}),ev(3,'수요새벽 설교','05:30','06:30','설교'),ev(3,'미디어국 회의','19:30','20:30','미디어국'),
     ev(4,'하늘향기 마감','', '', '미디어국',true),ev(5,'교육국 교사 모임','19:00','20:30','교육국'),ev(6,'ONE SPIRIT 준비 모임','10:00','12:00','교육국'),ev(6,'개인 일정','18:00','20:00','개인'),
     ev(9,'성탄 준비 주간','', '', 'LIFT',true,2),ev(12,'정기공동의회','14:00','16:00','담임목사님')];
   let k=0;const tk=(off,title,cat,done,alarm)=>({id:'t'+(++k),date:off===null?'':addD(ws,off),title,category:cat||'',done:!!done,alarm:alarm?addD(ws,off)+' '+alarm:'',memo:''});
   let tasks=[tk(0,'광고 영상 최종 확인','미디어국',true),Object.assign(tk(1,'사역보고서 메일 보내기','담임목사님',false,'09:00'),{rid:'rx2'}),Object.assign(tk(1,'주간 스케줄 PDF','담임목사님',true),{rid:'rx1'}),tk(2,'LIFTOFF RSVP 현황 공유','LIFT'),
-    Object.assign(tk(2,'잠언 본문 묵상','설교'),{color:'#6B4FBB'}),tk(3,'영어 자막 이미지 업로드','미디어국'),Object.assign(tk(4,'예산안 초안 검토','교육국',false,'14:00'),{color:'#C2453A'}),tk(4,'수련회 봉사자 명단','교육국'),tk(5,'야고보서 5장 설교 초안','설교'),tk(6,'장보기','개인'),tk(null,'노트북 백업','개인'),tk(-3,'재산세 서류 정리','담임목사님')];
+    Object.assign(tk(2,'잠언 본문 묵상','설교'),{color:'#6B4FBB'}),tk(3,'영어 자막 이미지 업로드','미디어국'),Object.assign(tk(4,'예산안 초안 검토','교육국',false,'14:00'),{color:'#C2453A',hl:true}),tk(4,'수련회 봉사자 명단','교육국'),tk(5,'야고보서 5장 설교 초안','설교'),tk(6,'장보기','개인'),tk(null,'노트북 백업','개인'),tk(-3,'재산세 서류 정리','담임목사님')];
   let memos={};memos[ws]={text:'• 성탄 행사 큐시트 확정\n• 하늘향기 표지 사진 고르기\n• 수련회 장소 계약금 확인',drawing:''};
   let L=[{name:'LIFT 회의록',url:'https:\/\/docs.google.com/document/d/example',icon:'doc',color:'#4C5FD5'},{name:'LIFT 재적부',url:'https:\/\/script.google.com/macros/s/example/exec',icon:'users',color:'#2F8F6B'},
     {name:'미디어국 요청서',url:'https:\/\/script.google.com/macros/s/example2/exec',icon:'video',color:'#C7832E'},{name:'재정 시스템',url:'https:\/\/script.google.com/macros/s/example3/exec',icon:'money',color:'#5A6B87'},{name:'설교 원고',url:'https:\/\/drive.google.com',icon:'mic',color:'#8A5CB8'}];
@@ -1698,6 +1743,7 @@ const Mock=(()=>{
     addTask:o=>{const t={id:'t'+(++k),date:o.date||'',title:o.title,category:o.category||'',done:false,alarm:o.alarm||'',memo:o.memo||''};tasks.push(t);return t;},
     updateTask:(id,o)=>{Object.assign(tasks.find(t=>t.id===id),o);return true;},
     toggleTask:(id,d)=>{tasks.find(t=>t.id===id).done=d;return true;},
+    setHighlight:(kind,id,date,on)=>{ if(kind==='task') tasks.find(t=>t.id===id).hl=on; else events.forEach(e=>{ if(e.id===id&&e.startDate===date) e.hl=on; }); return true; },
     deleteTask:id=>{tasks=tasks.filter(t=>t.id!==id);return true;},
     addEvent:o=>{events.push({id:'e'+(++n),calId:'cal',title:o.title,allDay:!o.start,start:o.start||'',end:o.end||'',startDate:o.date,endDate:o.endDate||o.date,color:col(o.category),calName:'jyy20423@gmail.com',location:o.location||'',category:o.category||'',recurring:false,editable:true});return true;},
     updateEvent:(c,id,o)=>{const e=events.find(x=>x.id===id);Object.assign(e,{title:o.title,allDay:!o.start,start:o.start,end:o.end,startDate:o.date,endDate:o.endDate||o.date,location:o.location,category:o.category,color:col(o.category)});return true;},
