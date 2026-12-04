@@ -106,6 +106,42 @@ body.moving .fs-btn{opacity:1}
 .hl{background:linear-gradient(100deg,rgba(255,226,84,0) .6%,rgba(255,226,84,.85) 2.2%,rgba(255,222,70,.62) 6%,rgba(255,222,70,.5) 92%,rgba(255,226,84,.8) 97%,rgba(255,226,84,0) 99.4%);border-radius:3px .6em .4em 4px;padding:.04em .28em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .done .hl{background:rgba(255,226,84,.25)}
 .sb{margin-left:.5em;font-size:.72em;font-weight:700;color:var(--ink3);border:1px solid currentColor;border-radius:999px;padding:0 .5em;opacity:.8}
+.tap{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s;border-radius:.5rem}
+.tap:active{background:var(--goldSoft)}
+.row .chk,.di .chk{cursor:pointer;position:relative}
+.row .chk::after,.di .chk::after{content:'';position:absolute;inset:-.8rem}
+.dh{cursor:pointer;border-radius:.6rem}
+.dh .plus{margin-left:auto;font-size:1.5rem;font-weight:300;color:var(--ink4);line-height:1}
+.tv-add{position:fixed;right:2.2rem;bottom:2.2rem;z-index:20;width:5.2rem;height:5.2rem;border-radius:50%;border:0;background:#1B1E24;color:#E2C48F;font:300 3rem/1 var(--font);box-shadow:0 1rem 2.6rem rgba(20,23,28,.3);cursor:pointer;display:grid;place-items:center}
+.tv-ov{position:fixed;inset:0;z-index:50;background:rgba(27,30,36,.45);backdrop-filter:blur(.6rem);-webkit-backdrop-filter:blur(.6rem);display:none;align-items:center;justify-content:center}
+.tv-ov.open{display:flex}
+.tv-sheet{width:52rem;max-height:62rem;overflow:auto;background:#FFFDF8;border-radius:2rem;padding:2rem 2.4rem 1.8rem;box-shadow:0 2rem 6rem rgba(0,0,0,.35);font-size:1.4rem}
+.tv-h{display:flex;align-items:center;gap:1rem;margin-bottom:1.2rem}
+.tv-h .k{font-size:1rem;font-weight:700;letter-spacing:.2em;color:var(--gold)}
+.tv-x{margin-left:auto;width:3.6rem;height:3.6rem;border-radius:50%;border:0;background:#F0ECE3;font-size:1.8rem;color:var(--ink2);cursor:pointer}
+.tv-seg{display:inline-flex;background:#F0ECE3;border-radius:1rem;padding:.3rem}
+.tv-seg button{border:0;background:transparent;font:650 1.3rem var(--font);color:var(--ink3);height:3.2rem;padding:0 1.6rem;border-radius:.8rem;cursor:pointer}
+.tv-seg button.on{background:#fff;color:var(--ink);box-shadow:0 .1rem .4rem rgba(0,0,0,.1)}
+.tv-title{width:100%;border:0;border-bottom:2px solid var(--line);background:transparent;font:650 2.2rem var(--font);color:var(--ink);padding:.6rem 0 .8rem;outline:none;letter-spacing:-.02em}
+.tv-title:focus{border-color:var(--gold)}
+.tv-f{display:flex;align-items:center;gap:1.2rem;margin-top:1.2rem;flex-wrap:wrap}
+.tv-f label{width:5.5rem;font-size:1.15rem;font-weight:650;color:var(--ink3)}
+.tv-in{height:3.8rem;border:1px solid var(--line);border-radius:1rem;background:#F7F4EE;font:500 1.4rem var(--font);color:var(--ink);padding:0 1rem;outline:none;flex:1;min-width:0}
+.tv-in.sm{flex:0 0 13rem}
+.tv-tog{height:3.8rem;padding:0 1.4rem;border-radius:1rem;border:1px solid var(--line);background:#F7F4EE;font:650 1.3rem var(--font);color:var(--ink2);cursor:pointer}
+.tv-tog.on{background:#1B1E24;border-color:#1B1E24;color:#fff}
+.tv-tog.hl.on{background:#FFE678;border-color:#F0CF4A;color:#5A4500}
+.tv-subs{margin-top:1.4rem;border-top:1px solid var(--rule)}
+.tv-sub{display:flex;align-items:center;gap:1rem;min-height:3.6rem;border-bottom:1px solid var(--rule);cursor:pointer;font-size:1.35rem}
+.tv-sub .chk{width:1.5rem;height:1.5rem}
+.tv-sub.done span:last-child{color:var(--ink4);text-decoration:line-through}
+.tv-note{margin-top:1.2rem;background:#F4EFE4;border-radius:1rem;padding:1rem 1.2rem;font-size:1.2rem;color:var(--ink2)}
+.tv-foot{display:flex;align-items:center;gap:1rem;margin-top:1.8rem}
+.tv-btn{height:4.2rem;padding:0 2rem;border-radius:1.1rem;border:0;font:700 1.4rem var(--font);cursor:pointer}
+.tv-btn.pri{margin-left:auto;background:#1B1E24;color:#fff;min-width:10rem}
+.tv-btn.del{background:transparent;color:var(--sun);border:1px solid rgba(194,69,58,.35)}
+.tv-btn.del.sure{background:var(--sun);color:#fff}
+.tv-btn:disabled{opacity:.5}
 </style>
 </head>
 <body>
@@ -127,6 +163,8 @@ body.moving .fs-btn{opacity:1}
 </div>
 <div class="foot" id="foot"></div>
 <button class="fs-btn" id="fsBtn">전체화면</button>
+<button class="tv-add" id="tvAdd" aria-label="추가">+</button>
+<div class="tv-ov" id="tvOv"><div class="tv-sheet" id="tvSheet"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -183,7 +221,9 @@ async function load(){
   try{ D=await api('getTv'); lastLoad=Date.now(); try{ localStorage.setItem('mp:tv',JSON.stringify(D)); }catch(_){} render(); $('#foot').textContent='업데이트 '+new Date().toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'}); }
   catch(e){ if(!D){ try{ const c=localStorage.getItem('mp:tv'); if(c){ D=JSON.parse(c); render(); } }catch(_){} } $('#foot').textContent='오프라인 · 마지막으로 받은 내용 표시 중'; }
 }
-function render(){ renderToday(); renderWeek(); renderMemo(); renderUp(); }
+let REF=[];
+const ref=(kind,obj)=>{ REF.push({kind,obj}); return REF.length-1; };
+function render(){ REF=[]; renderToday(); renderWeek(); renderMemo(); renderUp(); }
 
 function renderToday(){
   const t=lastDay, day=(D.days||[]).find(d=>d.date===t); const nm=nowMin();
@@ -200,8 +240,8 @@ function renderToday(){
   }else{ box.className='next none'; box.innerHTML='<div class="k">NEXT</div><div class="t">오늘 남은 일정이 없어요</div>'; }
   let h='';
   evs.forEach(e=>{ const past=!e.allDay&&(e.end?toMin(e.end):toMin(e.start)+60)<=nm&&e.endDate===t;
-    h+=`<div class="row${past?' past':''}"><span class="tm">${e.allDay?'종일':e.start}</span><span class="ring${e.allDay?' f':''}" style="--c:${esc(e.color)}"></span><span class="tt"><span class="${e.hl?'hl':''}">${e.tag?`<b style="color:var(--ink3);font-weight:700">[${esc(e.tag)}]</b> `:''}${esc(e.title)}</span></span></div>`; });
-  tasks.filter(k=>!k.parent).forEach(k=>{ h+=`<div class="row${k.done?' done':''}"><span class="tm"></span><span class="chk${k.done?' on':''}" ${k.color&&!k.done?`style="border-color:${esc(k.color)}"`:''}>${k.done?CHECK:''}</span><span class="tt"><span class="${k.hl?'hl':''}">${esc(k.title)}</span>${tvSub(tasks,k)}</span></div>`; });
+    h+=`<div class="row tap${past?' past':''}" data-ref="${ref('ev',e)}"><span class="tm">${e.allDay?'종일':e.start}</span><span class="ring${e.allDay?' f':''}" style="--c:${esc(e.color)}"></span><span class="tt"><span class="${e.hl?'hl':''}">${e.tag?`<b style="color:var(--ink3);font-weight:700">[${esc(e.tag)}]</b> `:''}${esc(e.title)}</span></span></div>`; });
+  tasks.filter(k=>!k.parent).forEach(k=>{ h+=`<div class="row tap${k.done?' done':''}" data-ref="${ref('task',k)}"><span class="tm"></span><span class="chk${k.done?' on':''}" ${k.color&&!k.done?`style="border-color:${esc(k.color)}"`:''}>${k.done?CHECK:''}</span><span class="tt"><span class="${k.hl?'hl':''}">${esc(k.title)}</span>${tvSub(tasks,k)}</span></div>`; });
   $('#todayList').innerHTML=h||'<div class="empty">오늘은 비어 있어요</div>';
   $('#todayCount').textContent=evs.length||tasks.length?`일정 ${evs.length} · 할 일 ${tasks.filter(x=>!x.done).length}`:'';
   fitList($('#todayList'));
@@ -209,9 +249,9 @@ function renderToday(){
 function renderWeek(){
   const t=lastDay;
   $('#week').innerHTML=D.days.map((d,i)=>{
-    const items=[...d.events.map(e=>`<div class="di"><span class="ring${e.allDay?' f':''}" style="--c:${esc(e.color)}"></span><span class="x">${e.allDay?'':`<b>${e.start}</b>`}<span class="${e.hl?'hl':''}">${e.tag?`[${esc(e.tag)}] `:''}${esc(e.title)}</span></span></div>`),
-      ...d.tasks.filter(k=>!k.parent).map(k=>`<div class="di task${k.done?' done':''}"><span class="chk${k.done?' on':''}" ${k.color&&!k.done?`style="border-color:${esc(k.color)}"`:''}>${k.done?CHECK:''}</span><span class="x"><span class="${k.hl?'hl':''}">${esc(k.title)}</span>${tvSub(d.tasks,k)}</span></div>`)];
-    return `<div class="day${i===0?' sun':''}${i===6?' sat':''}${d.date===t?' is-today':''}${d.date<t?' past':''}"><div class="dh"><span class="n">${+d.date.slice(8)}</span><span class="w">${KD[i]} ${EDS[i]}</span></div><div class="dis">${items.join('')}</div></div>`;
+    const items=[...d.events.map(e=>`<div class="di tap" data-ref="${ref('ev',e)}"><span class="ring${e.allDay?' f':''}" style="--c:${esc(e.color)}"></span><span class="x">${e.allDay?'':`<b>${e.start}</b>`}<span class="${e.hl?'hl':''}">${e.tag?`[${esc(e.tag)}] `:''}${esc(e.title)}</span></span></div>`),
+      ...d.tasks.filter(k=>!k.parent).map(k=>`<div class="di tap task${k.done?' done':''}" data-ref="${ref('task',k)}"><span class="chk${k.done?' on':''}" ${k.color&&!k.done?`style="border-color:${esc(k.color)}"`:''}>${k.done?CHECK:''}</span><span class="x"><span class="${k.hl?'hl':''}">${esc(k.title)}</span>${tvSub(d.tasks,k)}</span></div>`)];
+    return `<div class="day${i===0?' sun':''}${i===6?' sat':''}${d.date===t?' is-today':''}${d.date<t?' past':''}"><div class="dh" data-add="${d.date}"><span class="n">${+d.date.slice(8)}</span><span class="w">${KD[i]} ${EDS[i]}</span><span class="plus">+</span></div><div class="dis">${items.join('')}</div></div>`;
   }).join('');
   document.querySelectorAll('.day .dis').forEach(fitList);
   const all=D.days.flatMap(d=>d.tasks), done=all.filter(x=>x.done).length;
@@ -246,7 +286,7 @@ function fitMemo(){
 }
 function renderUp(){
   const u=D.upcoming||[];
-  $('#up').innerHTML=u.length?u.map(e=>`<div class="row"><span class="tm">${md(e.date)} ${KD[fromStr(e.date).getDay()]}</span><span class="ring${e.allDay?' f':''}" style="--c:${esc(e.color)}"></span><span class="tt">${e.allDay?'':`<b style="color:var(--ink3);font-weight:650;margin-right:.5rem">${e.start}</b>`}<span class="${e.hl?'hl':''}">${e.tag?`[${esc(e.tag)}] `:''}${esc(e.title)}</span></span></div>`).join('')
+  $('#up').innerHTML=u.length?u.map(e=>`<div class="row tap"${e.id?` data-ref="${ref('ev',e)}"`:''}><span class="tm">${md(e.date)} ${KD[fromStr(e.date).getDay()]}</span><span class="ring${e.allDay?' f':''}" style="--c:${esc(e.color)}"></span><span class="tt">${e.allDay?'':`<b style="color:var(--ink3);font-weight:650;margin-right:.5rem">${e.start}</b>`}<span class="${e.hl?'hl':''}">${e.tag?`[${esc(e.tag)}] `:''}${esc(e.title)}</span></span></div>`).join('')
     :'<div class="empty">앞으로 8일간 일정이 없어요</div>';
   fitList($('#up'));
 }
@@ -264,20 +304,115 @@ window.addEventListener('load',()=>{ if(D) render(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&Date.now()-lastLoad>60000) load(); });
 
 
+const TV={o:null};
+function openEdit(kind,obj,date){
+  const isNew=!obj;
+  TV.o={kind,isNew,obj,sure:false,busy:false,
+    d: kind==='task'
+      ? {title:obj?obj.title:'',date:obj?(obj.date||''):date,alarm:obj&&obj.alarm?obj.alarm.slice(11,16):'',done:obj?!!obj.done:false}
+      : {title:obj?obj.title:'',date:obj?obj.startDate:date,allDay:obj?!!obj.allDay:false,start:obj?(obj.start||''):'10:00',end:obj?(obj.end||''):'11:00',location:obj?(obj.location||''):''}};
+  drawEdit(); $('#tvOv').classList.add('open');
+  if(isNew) setTimeout(()=>{ const t=$('#tvTitle'); if(t) t.focus(); },60);
+}
+function subsOf(k){ const out=[]; (D.days||[]).forEach(d=>d.tasks.forEach(x=>{ if(x.parent===k.id) out.push(x); })); return out; }
+function drawEdit(){
+  const o=TV.o, d=o.d, ro=o.kind==='ev'&&!o.isNew&&!o.obj.editable;
+  let h=`<div class="tv-h">${o.isNew?`<div class="tv-seg"><button data-tv="kind" data-v="task" class="${o.kind==='task'?'on':''}">할 일</button><button data-tv="kind" data-v="ev" class="${o.kind==='ev'?'on':''}">일정</button></div>`:`<span class="k">${o.kind==='task'?'할 일':'일정'}</span>`}<button class="tv-x" data-tv="close" aria-label="닫기">×</button></div>
+    <input class="tv-title" id="tvTitle" data-k="title" value="${esc(d.title)}" placeholder="${o.kind==='task'?'무엇을 해야 하나요?':'일정 제목'}" ${ro?'readonly':''} autocomplete="off">
+    <div class="tv-f"><label>날짜</label><input class="tv-in" type="date" data-k="date" value="${esc(d.date)}" ${ro?'disabled':''}></div>`;
+  if(o.kind==='task'){
+    h+=`<div class="tv-f"><label>알림</label><input class="tv-in sm" type="time" data-k="alarm" value="${esc(d.alarm)}"><span style="color:var(--ink4);font-size:1.1rem">비워 두면 알림 없음</span></div>`;
+    if(!o.isNew){ h+=`<div class="tv-f"><label></label><button class="tv-tog${d.done?' on':''}" data-tv="done">${d.done?'✓ 완료함':'완료로 표시'}</button></div>`;
+      const subs=subsOf(o.obj);
+      if(subs.length) h+=`<div class="tv-subs">${subs.map(x=>`<div class="tv-sub${x.done?' done':''}" data-tv="sub" data-id="${esc(x.id)}"><span class="chk${x.done?' on':''}">${x.done?CHECK:''}</span><span>${esc(x.title)}</span></div>`).join('')}</div>`; }
+  }else{
+    h+=`<div class="tv-f"><label>시간</label><button class="tv-tog${d.allDay?' on':''}" data-tv="allday" ${ro?'disabled':''}>종일</button>${d.allDay?'':`<input class="tv-in sm" type="time" data-k="start" value="${esc(d.start)}" ${ro?'disabled':''}><span>–</span><input class="tv-in sm" type="time" data-k="end" value="${esc(d.end)}" ${ro?'disabled':''}>`}</div>
+      <div class="tv-f"><label>장소</label><input class="tv-in" data-k="location" value="${esc(d.location)}" placeholder="선택" ${ro?'readonly':''} autocomplete="off"></div>`;
+    if(ro) h+=`<div class="tv-note">${o.obj.recurring?'반복 일정이라':'다른 사람 캘린더 일정이라'} 여기서는 바꿀 수 없어요. Google 캘린더에서 바꿔 주세요.</div>`;
+    else if(!o.isNew&&o.obj.calName) h+=`<div class="tv-note">캘린더 · ${esc(o.obj.calName)}</div>`;
+  }
+  h+=`<div class="tv-foot">${!o.isNew&&!ro?`<button class="tv-btn del${o.sure?' sure':''}" data-tv="del">${o.sure?'정말 삭제':'삭제'}</button>`:''}
+    ${ro?'<button class="tv-btn pri" data-tv="close">닫기</button>':`<button class="tv-btn pri" data-tv="save" ${o.busy?'disabled':''}>${o.isNew?'추가':'저장'}</button>`}</div>`;
+  $('#tvSheet').innerHTML=h;
+}
+function closeEdit(){ TV.o=null; $('#tvOv').classList.remove('open'); $('#tvSheet').innerHTML=''; }
+async function after(msg){ closeEdit(); if(msg) toast(msg); await load(); }
+async function saveEdit(){
+  const o=TV.o; if(!o||o.busy) return; const d=o.d, title=String(d.title||'').trim();
+  if(!title){ toast('제목을 입력해 주세요'); return; }
+  o.busy=true; drawEdit();
+  try{
+    if(o.kind==='task'){
+      const alarm=d.alarm&&d.date?d.date+' '+d.alarm:'';
+      if(o.isNew) await api('addTask',{title,date:d.date||'',alarm,category:'',memo:'',color:''});
+      else{ const t=o.obj; await api('updateTask',t.id,{title,date:d.date||'',alarm,category:t.category||'',memo:t.memo||'',color:t.color||''});
+        if(!!t.done!==!!d.done) await api('toggleTask',t.id,!!d.done); }
+      await after(o.isNew?'할 일을 추가했어요':'저장했어요');
+    }else{
+      if(!d.date){ toast('날짜를 골라 주세요'); o.busy=false; drawEdit(); return; }
+      const base={title,date:d.date,start:d.allDay?'':d.start,end:d.allDay?'':d.end,location:d.location||''};
+      if(o.isNew) await api('addEvent',Object.assign(base,{alarmMin:D.defaultAlarm==null?'':D.defaultAlarm}));
+      else{ const e=o.obj; await api('updateEvent',e.calId,e.id,Object.assign(base,{endDate:d.allDay?(e.allDay&&e.endDate>e.startDate?e.endDate:d.date):'',category:e.category||''})); }
+      await after(o.isNew?'일정을 추가했어요':'저장했어요');
+    }
+  }catch(e){ o.busy=false; drawEdit(); toast('저장 실패: '+(e&&e.message||e)); }
+}
+async function delEdit(){
+  const o=TV.o; if(!o) return;
+  if(!o.sure){ o.sure=true; drawEdit(); setTimeout(()=>{ if(TV.o===o&&o.sure){ o.sure=false; drawEdit(); } },4000); return; }
+  try{ if(o.kind==='task') await api('deleteTask',o.obj.id); else await api('deleteEvent',o.obj.calId,o.obj.id); await after('삭제했어요'); }
+  catch(e){ toast('삭제 실패: '+(e&&e.message||e)); }
+}
+async function toggleTask(k){
+  k.done=!k.done; render();
+  try{ await api('toggleTask',k.id,k.done); load(); }
+  catch(e){ k.done=!k.done; render(); toast('저장 실패: '+(e&&e.message||e)); }
+}
+document.addEventListener('click',e=>{
+  if($('#tvOv').classList.contains('open')){
+    if(e.target.id==='tvOv'){ closeEdit(); return; }
+    const b=e.target.closest('[data-tv]'); if(!b||!TV.o) return; const a=b.dataset.tv, o=TV.o;
+    if(a==='close') closeEdit();
+    else if(a==='kind'){ const t=o.d.title, dt=o.d.date; openEdit(b.dataset.v,null,dt); TV.o.d.title=t; drawEdit(); }
+    else if(a==='done'){ o.d.done=!o.d.done; drawEdit(); }
+    else if(a==='allday'){ o.d.allDay=!o.d.allDay; drawEdit(); }
+    else if(a==='save') saveEdit();
+    else if(a==='del') delEdit();
+    else if(a==='sub'){ const x=subsOf(o.obj).find(y=>y.id===b.dataset.id); if(x){ x.done=!x.done; const all=subsOf(o.obj); o.obj.done=all.every(y=>y.done); o.d.done=o.obj.done; drawEdit(); render(); api('toggleTask',x.id,x.done).then(()=>load()).catch(err=>toast('저장 실패: '+(err&&err.message||err))); } }
+    return;
+  }
+  if(e.target.closest('#tvAdd')){ openEdit('task',null,lastDay); return; }
+  const add=e.target.closest('[data-add]'); if(add){ openEdit('task',null,add.dataset.add); return; }
+  const r=e.target.closest('[data-ref]'); if(!r) return; const it=REF[+r.dataset.ref]; if(!it) return;
+  if(it.kind==='task'&&e.target.closest('.chk')){ toggleTask(it.obj); return; }
+  openEdit(it.kind,it.obj);
+});
+document.addEventListener('input',e=>{ const k=e.target.dataset&&e.target.dataset.k; if(k&&TV.o) TV.o.d[k]=e.target.value; });
+document.addEventListener('keydown',e=>{ if(!TV.o) return; if(e.key==='Escape') closeEdit(); else if(e.key==='Enter'&&e.target.id==='tvTitle'&&!e.isComposing&&e.keyCode!==229){ e.preventDefault(); saveEdit(); } });
 function mockInk(){const c=document.createElement('canvas');c.width=920;c.height=1520;const x=c.getContext('2d');x.strokeStyle='#1B1E24';x.lineWidth=6;x.lineCap='round';x.beginPath();x.moveTo(120,420);for(let i=0;i<14;i++)x.lineTo(160+i*45,420+(i%2?-50:40));x.stroke();x.strokeStyle='#C2453A';x.beginPath();x.arc(460,900,150,0,6.3);x.stroke();return c.toDataURL();}
-const Mock={getTv(){
+let MD=null, MID=0;
+const Mock={getTv(){ if(!MD) MD=mockData(); return JSON.parse(JSON.stringify(MD)); },
+  toggleTask(id,dn){ MD.days.forEach(d=>d.tasks.forEach(k=>{ if(k.id===id) k.done=dn; })); return true; },
+  addTask(o){ const d=MD.days.find(x=>x.date===o.date)||MD.days[0]; d.tasks.push({id:'k'+(++MID),title:o.title,done:false,date:d.date,alarm:o.alarm||'',color:''}); return true; },
+  updateTask(id,o){ let t=null; MD.days.forEach(d=>{ const i=d.tasks.findIndex(k=>k.id===id); if(i>=0){ t=d.tasks.splice(i,1)[0]; } }); Object.assign(t,o); (MD.days.find(x=>x.date===o.date)||MD.days[0]).tasks.push(t); return true; },
+  deleteTask(id){ MD.days.forEach(d=>{ d.tasks=d.tasks.filter(k=>k.id!==id&&k.parent!==id); }); return true; },
+  addEvent(o){ const d=MD.days.find(x=>x.date===o.date)||MD.days[0]; d.events.push({id:'e'+(++MID),calId:'c',editable:true,title:o.title,start:o.start,end:o.end,allDay:!o.start,color:'#4C5FD5',startDate:d.date,endDate:d.date,location:o.location}); return true; },
+  updateEvent(c,id,o){ let e=null; MD.days.forEach(d=>{ const i=d.events.findIndex(x=>x.id===id); if(i>=0) e=d.events.splice(i,1)[0]; }); Object.assign(e,o,{allDay:!o.start,startDate:o.date,endDate:o.date}); (MD.days.find(x=>x.date===o.date)||MD.days[0]).events.push(e); return true; },
+  deleteEvent(c,id){ MD.days.forEach(d=>{ d.events=d.events.filter(x=>x.id!==id); }); return true; }
+};
+function mockData(){
   const t=toStr(new Date()),d=new Date(),ws=addD(t,-d.getDay());
-  const ev=(o,title,start,end,c,allDay)=>({title,start:allDay?'':start,end:allDay?'':end,allDay:!!allDay,color:c,startDate:addD(ws,o),endDate:addD(ws,o)});
+  const ev=(o,title,start,end,c,allDay)=>({id:'e'+(++MID),calId:'c',editable:o!==1,recurring:o===1,calName:'개인일정',title,start:allDay?'':start,end:allDay?'':end,allDay:!!allDay,color:c,startDate:addD(ws,o),endDate:addD(ws,o)});
   const E=[[ev(0,'주일 1부 예배','09:00','10:15','#5A6B87'),ev(0,'LIFT 예배','13:30','15:00','#4C5FD5'),ev(0,'구역모임 리더 미팅','15:30','16:30','#4C5FD5')],
     [ev(1,'담임목사님 LAX 픽업','07:20','08:30','#5A6B87')],[ev(2,'교역자 회의','10:00','11:30','#5A6B87')],
     [ev(3,'수요새벽 설교','05:30','06:30','#8A5CB8'),ev(3,'미디어국 회의','19:30','20:30','#C7832E')],
     [ev(4,'하늘향기 마감','','','#C7832E',true),ev(4,'교육국 미팅','09:30','10:30','#2F8F6B'),ev(4,'심방','14:00','15:30','#C9566F'),ev(4,'LIFT 리더 기도회','20:00','21:00','#4C5FD5')],
     [ev(5,'교육국 교사 모임','19:00','20:30','#2F8F6B')],[ev(6,'ONE SPIRIT 준비 모임','10:00','12:00','#2F8F6B'),ev(6,'개인 일정','18:00','20:00','#C9566F')]];
   const T=[[['광고 영상 최종 확인',1]],[['사역보고서 메일 보내기',0],['주간 스케줄 PDF',1]],[['LIFTOFF RSVP 현황 공유',0],['잠언 본문 묵상',0,'#6B4FBB']],[['영어 자막 이미지 업로드',0]],[['예산안 초안 검토',0,'#C2453A'],['수련회 봉사자 명단',0]],[['야고보서 5장 설교 초안',0]],[['장보기',0]]];
-  return {start:ws,today:t,days:E.map((e,i)=>({date:addD(ws,i),events:e,tasks:T[i].map(([title,done,color])=>({title,done:!!done,color:color||''}))})),
+  return {start:ws,today:t,defaultAlarm:10,days:E.map((e,i)=>({date:addD(ws,i),events:e,tasks:T[i].map(([title,done,color])=>({id:'k'+(++MID),date:addD(ws,i),title,done:!!done,color:color||''}))})),
     memo:{text:'• 성탄 행사 큐시트 확정\n• 하늘향기 표지 사진 고르기\n• 수련회 장소 계약금 확인\n• 다음 주 LIFT 광고: 연말 파티 RSVP',drawing:mockInk(),images:[]},
     upcoming:[{title:'교육국 교사 모임',date:addD(t,1),start:'19:00',color:'#2F8F6B'},{title:'ONE SPIRIT 준비 모임',date:addD(t,2),start:'10:00',color:'#2F8F6B'},{title:'성탄 준비 주간',date:addD(t,5),allDay:true,start:'',color:'#4C5FD5'},{title:'정기공동의회',date:addD(t,8),start:'14:00',color:'#5A6B87'}]};
-}};
+}
 
 tick(); setInterval(tick,1000);
 function start(){ load(); setInterval(load,5*60*1000); }
