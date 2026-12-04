@@ -457,6 +457,9 @@ input[type=date].inp,input[type=time].inp{color-scheme:light}
 .lockbtn.has::after{content:'';position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--surface)}
 .sec-ov{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:rgba(27,30,36,.55);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1)}
 .sec-ov.open{display:flex}
+.lock-ov{z-index:140;background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+.lock-ov .sec-card{box-shadow:0 20px 60px rgba(40,30,15,.14)}
+.lock-ov .sec-t{font-size:20px}
 .sec-card{position:relative;background:var(--surface2,#FFFDF8);border:1px solid var(--line);border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:rise .2s ease-out}
 .sec-card.pin{width:min(340px,100%);padding:30px 26px 24px;text-align:center}
 .sec-x{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink3)}
@@ -591,6 +594,7 @@ input[type=date].inp,input[type=time].inp{color-scheme:light}
 
 <div class="backdrop" id="backdrop"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 
+<div class="sec-ov open lock-ov" id="appLock"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -819,8 +823,9 @@ async function init(){
     if(S.key){ try{ localStorage.setItem('mp:key',S.key); }catch(e){} DB.set('key',S.key); }
     else { try{ S.key=localStorage.getItem('mp:key')||''; }catch(e){} if(!S.key) S.key=(await DB.get('key'))||''; }
     if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
-    if(!S.key){ showKeyPrompt(); return; }
+    if(!S.key){ lockOff(); showKeyPrompt(); return; }
   }
+  $('#appLock').dataset.on='1'; if(isMock&&params.nolock==='1') lockOff(); else if(lockOpen()) lockView('');
   await outboxLoad();
   window.addEventListener('online',()=>flushOutbox());
   window.addEventListener('offline',()=>setNet(false));
@@ -833,6 +838,37 @@ async function init(){
   if(params.draw==='1'&&S.view==='week'){toggleFull(true);}
 }
 
+const LK={pin:'',busy:false,hiddenAt:0};
+function lockOn(){ const o=$('#appLock'); if(!o) return; LK.pin=''; o.classList.add('open'); lockView(''); const a=document.activeElement; if(a&&a.blur) a.blur(); }
+function lockOff(){ const o=$('#appLock'); if(!o) return; o.classList.remove('open'); o.innerHTML=''; LK.pin=''; }
+function lockOpen(){ const o=$('#appLock'); return !!(o&&o.classList.contains('open')); }
+function lockView(msg,shake){
+  const dots=[0,1,2,3].map(i=>`<i class="${i<LK.pin.length?'on':''}"></i>`).join('');
+  const keys=['1','2','3','4','5','6','7','8','9','','0','back'].map(k=>k===''?'<span></span>':k==='back'?`<button class="pk fn" data-lk="back" aria-label="지우기">${svg(I.back,22,1.8)}</button>`:`<button class="pk" data-lk="k" data-v="${k}">${k}</button>`).join('');
+  $('#appLock').innerHTML=`<div class="sec-card pin${shake?' shake':''}"><div class="sec-ic">${svg(I.mark,26,2,'#E2C48F')}</div><div class="sec-t">My Planner</div><div class="sec-s">비밀번호 4자리를 눌러 주세요</div>
+    <div class="pin-dots">${dots}</div><div class="pin-msg">${esc(msg||'')}</div><div class="pin-pad">${keys}</div></div>`;
+}
+async function pinHash(pin){ try{ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode((S.key||'gas')+'|mp-lock|'+pin)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }catch(e){ return ''; } }
+async function lockKey(k){
+  if(LK.busy) return;
+  if(k==='back'){ LK.pin=LK.pin.slice(0,-1); lockView(''); return; }
+  if(!/^[0-9]$/.test(k)||LK.pin.length>=4) return;
+  LK.pin+=k; lockView(''); if(LK.pin.length<4) return;
+  const pin=LK.pin; LK.busy=true;
+  const fail=m=>{ LK.pin=''; lockView(m,true); if(navigator.vibrate) try{navigator.vibrate([30,40,30]);}catch(_){} };
+  try{
+    let r=null, off=false;
+    try{ r=await api('checkPin',pin); }catch(e){ if(e.offline||navigator.onLine===false) off=true; else throw e; }
+    if(off){ let h=''; try{ h=localStorage.getItem('mp:lockh')||''; }catch(_){} if(!h){ fail('처음 한 번은 인터넷이 연결돼야 해요'); return; }
+      if(h===await pinHash(pin)) lockOff(); else fail('비밀번호가 맞지 않아요'); return; }
+    if(r&&r.ok){ const h=await pinHash(pin); try{ if(h) localStorage.setItem('mp:lockh',h); }catch(_){} lockOff(); }
+    else fail((r&&r.msg)||'비밀번호가 맞지 않아요');
+  }catch(e){ fail(errMsg(e)); }
+  finally{ LK.busy=false; }
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-lk]'); if(!b||!lockOpen()) return; lockKey(b.dataset.lk==='back'?'back':b.dataset.v); });
+document.addEventListener('keydown',e=>{ if(!lockOpen()) return; e.preventDefault(); e.stopPropagation(); if(/^[0-9]$/.test(e.key)) lockKey(e.key); else if(e.key==='Backspace') lockKey('back'); },true);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) LK.hiddenAt=Date.now(); else if(LK.hiddenAt&&Date.now()-LK.hiddenAt>5*60*1000&&$('#appLock')&&$('#appLock').dataset.on==='1') lockOn(); });
 function showKeyPrompt(){
   $('#view').innerHTML=`<div class="keybox"><div class="note-kicker">MY PLANNER</div><h2>접속 키를 넣어 주세요</h2>
     <p>'페이지 주소' 시트에 있는 전체 주소로 열면 자동으로 들어가요. 또는 설정 시트의 '접속 키'를 아래에 붙여 넣으세요.</p>
@@ -1987,6 +2023,7 @@ const Mock=(()=>{
     addTask:o=>{const p=o.parent?tasks.find(x=>x.id===o.parent):null; if(o.parent&&!p) throw new Error('상위 할 일을 찾을 수 없어요'); const t={id:'t'+(++k),date:p?p.date:(o.date||''),title:o.title,category:o.category||'',done:false,alarm:o.alarm||'',memo:o.memo||'',parent:p?p.id:''};tasks.push(t); if(p) p.done=false; return t;},
     updateTask:(id,o)=>{Object.assign(tasks.find(t=>t.id===id),o);return true;},
     toggleTask:(id,d)=>{const t=tasks.find(t=>t.id===id);t.done=d; if(t.parent){const p=tasks.find(x=>x.id===t.parent),ks=tasks.filter(x=>x.parent===t.parent); if(p) p.done=ks.every(x=>x.done);} else if(d) tasks.forEach(x=>{if(x.parent===id)x.done=true;}); return true;},
+    checkPin:pin=>pin==='1234'?{ok:true}:{ok:false,msg:'비밀번호가 맞지 않아요'},
     getSecret:(st,pin)=>pin==='1234'?{ok:true,start:st,text:(memos['sec:'+st]||''),updated:''}:{ok:false,msg:'비번이 맞지 않아요'},
     saveSecret:(st,pin,t)=>{ if(pin!=='1234') return {ok:false,msg:'비번이 맞지 않아요'}; memos['sec:'+st]=t; return {ok:true,updated:'2026-12-03 18:30'}; },
     setHighlight:(kind,id,date,on)=>{ if(kind==='task') tasks.find(t=>t.id===id).hl=on; else events.forEach(e=>{ if(e.id===id&&e.startDate===date) e.hl=on; }); return true; },
