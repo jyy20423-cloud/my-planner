@@ -105,6 +105,7 @@ body.moving .fs-btn{opacity:1}
 .toast.show{opacity:1}
 .hl{background:linear-gradient(100deg,rgba(255,226,84,0) .6%,rgba(255,226,84,.85) 2.2%,rgba(255,222,70,.62) 6%,rgba(255,222,70,.5) 92%,rgba(255,226,84,.8) 97%,rgba(255,226,84,0) 99.4%);border-radius:3px .6em .4em 4px;padding:.04em .28em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .done .hl{background:rgba(255,226,84,.25)}
+.sb{margin-left:.5em;font-size:.72em;font-weight:700;color:var(--ink3);border:1px solid currentColor;border-radius:999px;padding:0 .5em;opacity:.8}
 </style>
 </head>
 <body>
@@ -138,6 +139,7 @@ body.moving .fs-btn{opacity:1}
 <script>
 (function(){
 const $=s=>document.querySelector(s);
+function tvSub(list,k){ const ks=(list||[]).filter(x=>x.parent===k.id); if(!ks.length) return ''; return `<small class="sb">${ks.filter(x=>x.done).length}/${ks.length}</small>`; }
 function tvCrop(c){ if(!c) return ''; const fw=1-c[0]-c[2], fh=1-c[1]-c[3]; return `width:${100/fw}%;height:${100/fh}%;left:${-c[0]/fw*100}%;top:${-c[1]/fh*100}%`; }
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad2=n=>String(n).padStart(2,'0');
@@ -199,7 +201,7 @@ function renderToday(){
   let h='';
   evs.forEach(e=>{ const past=!e.allDay&&(e.end?toMin(e.end):toMin(e.start)+60)<=nm&&e.endDate===t;
     h+=`<div class="row${past?' past':''}"><span class="tm">${e.allDay?'종일':e.start}</span><span class="ring${e.allDay?' f':''}" style="--c:${esc(e.color)}"></span><span class="tt"><span class="${e.hl?'hl':''}">${e.tag?`<b style="color:var(--ink3);font-weight:700">[${esc(e.tag)}]</b> `:''}${esc(e.title)}</span></span></div>`; });
-  tasks.forEach(k=>{ h+=`<div class="row${k.done?' done':''}"><span class="tm"></span><span class="chk${k.done?' on':''}" ${k.color&&!k.done?`style="border-color:${esc(k.color)}"`:''}>${k.done?CHECK:''}</span><span class="tt"><span class="${k.hl?'hl':''}">${esc(k.title)}</span></span></div>`; });
+  tasks.filter(k=>!k.parent).forEach(k=>{ h+=`<div class="row${k.done?' done':''}"><span class="tm"></span><span class="chk${k.done?' on':''}" ${k.color&&!k.done?`style="border-color:${esc(k.color)}"`:''}>${k.done?CHECK:''}</span><span class="tt"><span class="${k.hl?'hl':''}">${esc(k.title)}</span>${tvSub(tasks,k)}</span></div>`; });
   $('#todayList').innerHTML=h||'<div class="empty">오늘은 비어 있어요</div>';
   $('#todayCount').textContent=evs.length||tasks.length?`일정 ${evs.length} · 할 일 ${tasks.filter(x=>!x.done).length}`:'';
   fitList($('#todayList'));
@@ -208,7 +210,7 @@ function renderWeek(){
   const t=lastDay;
   $('#week').innerHTML=D.days.map((d,i)=>{
     const items=[...d.events.map(e=>`<div class="di"><span class="ring${e.allDay?' f':''}" style="--c:${esc(e.color)}"></span><span class="x">${e.allDay?'':`<b>${e.start}</b>`}<span class="${e.hl?'hl':''}">${e.tag?`[${esc(e.tag)}] `:''}${esc(e.title)}</span></span></div>`),
-      ...d.tasks.map(k=>`<div class="di task${k.done?' done':''}"><span class="chk${k.done?' on':''}" ${k.color&&!k.done?`style="border-color:${esc(k.color)}"`:''}>${k.done?CHECK:''}</span><span class="x"><span class="${k.hl?'hl':''}">${esc(k.title)}</span></span></div>`)];
+      ...d.tasks.filter(k=>!k.parent).map(k=>`<div class="di task${k.done?' done':''}"><span class="chk${k.done?' on':''}" ${k.color&&!k.done?`style="border-color:${esc(k.color)}"`:''}>${k.done?CHECK:''}</span><span class="x"><span class="${k.hl?'hl':''}">${esc(k.title)}</span>${tvSub(d.tasks,k)}</span></div>`)];
     return `<div class="day${i===0?' sun':''}${i===6?' sat':''}${d.date===t?' is-today':''}${d.date<t?' past':''}"><div class="dh"><span class="n">${+d.date.slice(8)}</span><span class="w">${KD[i]} ${EDS[i]}</span></div><div class="dis">${items.join('')}</div></div>`;
   }).join('');
   document.querySelectorAll('.day .dis').forEach(fitList);

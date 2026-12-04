@@ -432,6 +432,27 @@ input[type=date].inp,input[type=time].inp{color-scheme:light}
 .note-ink{z-index:3}
 .note-live{z-index:4}
 .note-live{cursor:text}
+.item{position:relative}
+.item.sub{padding-left:28px;height:calc(var(--row) * .88);font-size:.95em}
+.item.sub::before{content:'';position:absolute;left:14px;top:-4px;height:calc(50% + 4px);width:9px;border-left:1.5px solid var(--line);border-bottom:1.5px solid var(--line);border-bottom-left-radius:5px}
+.item.sub .chk{width:14px;height:14px;border-radius:4px}
+.item.sub .chk svg{width:10px;height:10px}
+.t-sub{flex:none;font-size:10.5px;font-weight:700;color:var(--ink3);background:var(--field);border:1px solid var(--line);border-radius:999px;padding:1px 7px;font-feature-settings:'tnum'}
+.t-sub.all{color:#2F8F6B;border-color:rgba(47,143,107,.35);background:rgba(47,143,107,.08)}
+.trow.sub{padding-left:40px;font-size:.95em}
+.trow.sub .chk{width:16px;height:16px}
+.f.hide{display:none}
+.sub-note{display:flex;align-items:center;gap:8px;margin:2px 0 6px}
+.f.subs label small{font-weight:700;color:var(--gold);margin-left:4px}
+.srow{display:flex;align-items:center;gap:10px;min-height:38px;border-bottom:1px solid var(--rule);font-size:14.5px}
+.srow .s-ti{flex:1;min-width:0;word-break:keep-all}
+.srow.done .s-ti{color:var(--ink4);text-decoration:line-through}
+.srow .chk{flex:none;width:18px;height:18px}
+.srow.done .chk{background:var(--ink);border-color:var(--ink)}
+.sx{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--ink4)}
+.sadd{display:flex;align-items:center;gap:8px;height:40px;color:var(--ink4)}
+.sadd input{flex:1;border:0;outline:none;background:transparent;font-size:15px;color:var(--ink)}
+.shint{font-size:11.5px;color:var(--ink4);margin-top:2px}
 .lockbtn{position:relative}
 .lockbtn.has::after{content:'';position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--surface)}
 .sec-ov{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:rgba(27,30,36,.55);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1)}
@@ -595,6 +616,7 @@ const I = {
   bell:'<path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/>',
   pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4z"/>',
   back:'<path d="M21 5H9l-6 7 6 7h12a1 1 0 001-1V6a1 1 0 00-1-1z"/><path d="M17 9.5l-5 5M12 9.5l5 5"/>',
+  subtask:'<path d="M5 4v8a3 3 0 003 3h11"/><path d="M15 11l4 4-4 4"/>',
   lock:'<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/><path d="M12 14.5v2.5"/>',
   crop:'<path d="M6 2v14a2 2 0 002 2h14"/><path d="M18 22V8a2 2 0 00-2-2H2"/>',
   hl:'<path d="M9 11l-6 6v3h9l3-3"/><path d="M22 12l-4.6 4.6a2 2 0 01-2.8 0l-5.2-5.2a2 2 0 010-2.8L14 4"/>',
@@ -732,12 +754,17 @@ function insertTask(t){ eachCache(d=>{ let ch=false; taskLists(d).forEach(o=>{ i
 function removeEvent(id){ eachCache(d=>{ let ch=false; (d.days||[]).forEach(x=>{ const i=x.events.findIndex(e=>e.id===id); if(i>=0){ x.events.splice(i,1); ch=true; } }); return ch; }); }
 function insertEvent(ev){ eachCache(d=>{ let ch=false; (d.days||[]).forEach(x=>{ if(x.date>=ev.startDate&&x.date<=ev.endDate){ x.events.push(JSON.parse(JSON.stringify(ev))); x.events.sort((a,b)=>a.allDay!==b.allDay?(a.allDay?-1:1):(a.start<b.start?-1:1)); ch=true; } }); return ch; }); }
 function findEventAny(id){ let f=null; Object.values(S.cache).forEach(d=>d&&(d.days||[]).forEach(x=>{ const e=x.events.find(e=>e.id===id); if(e&&!f) f=JSON.parse(JSON.stringify(e)); })); return f; }
+function kidsAny(id){ const m=new Map(); Object.values(S.cache).forEach(d=>d&&taskLists(d).forEach(o=>o.list.forEach(x=>{ if(x.parent===id&&!m.has(x.id)) m.set(x.id,JSON.parse(JSON.stringify(x))); }))); return [...m.values()]; }
+function syncParentLocal(pid){ eachCache(d=>{ let ch=false; taskLists(d).forEach(o=>{ const p=o.list.find(x=>x.id===pid), kids=o.list.filter(x=>x.parent===pid); if(p&&kids.length){ const w=kids.every(x=>x.done); if(p.done!==w){ p.done=w; ch=true; } } }); return ch; }); }
 function memoPatch(start,patch){ const m=Object.assign({},S.memoCache[start]||{start,drawing:'',images:[]},patch); S.memoCache[start]=m; DB.set('m:'+start,m); }
 function localApply(name,a,ret){
-  if(name==='addTask') insertTask(ret);
-  else if(name==='toggleTask') eachCache(d=>{ let ch=false; taskLists(d).forEach(o=>o.list.forEach(t=>{ if(t.id===a[0]){ t.done=a[1]; ch=true; } })); return ch; });
-  else if(name==='updateTask'){ const t=findTaskAny(a[0]); if(!t) return; removeTask(a[0]); insertTask(Object.assign(t,a[1],{date:a[1].date||''})); }
-  else if(name==='deleteTask') removeTask(a[0]);
+  a=JSON.parse(JSON.stringify(a).replace(/"(tmp-[a-z0-9]+)"/g,(m,id)=>S.idMap[id]?'"'+S.idMap[id]+'"':m));
+  if(name==='addTask'){ insertTask(ret); if(ret.parent) syncParentLocal(ret.parent); }
+  else if(name==='toggleTask') eachCache(d=>{ let ch=false; taskLists(d).forEach(o=>{ const t=o.list.find(x=>x.id===a[0]); if(!t) return; t.done=a[1]; ch=true;
+      if(t.parent){ const p=o.list.find(x=>x.id===t.parent), kids=o.list.filter(x=>x.parent===t.parent); if(p&&kids.length) p.done=kids.every(x=>x.done); }
+      else if(a[1]) o.list.forEach(x=>{ if(x.parent===t.id) x.done=true; }); }); return ch; });
+  else if(name==='updateTask'){ const t=findTaskAny(a[0]); if(!t) return; const kids=kidsAny(a[0]); removeTask(a[0]); kids.forEach(k=>removeTask(k.id)); const nd=a[1].date||''; insertTask(Object.assign(t,a[1],{date:nd})); kids.forEach(k=>insertTask(Object.assign(k,{date:t.parent?k.date:nd}))); }
+  else if(name==='deleteTask'){ const t=findTaskAny(a[0]); kidsAny(a[0]).forEach(k=>removeTask(k.id)); removeTask(a[0]); if(t&&t.parent) syncParentLocal(t.parent); }
   else if(name==='setHighlight'){
     if(a[0]==='task') eachCache(d=>{ let ch=false; taskLists(d).forEach(o=>o.list.forEach(t=>{ if(t.id===a[1]){ t.hl=a[3]; ch=true; } })); return ch; });
     else eachCache(d=>{ let ch=false; (d.days||[]).forEach(x=>x.events.forEach(e=>{ if(e.id===a[1]&&e.startDate===a[2]){ e.hl=a[3]; ch=true; } })); return ch; });
@@ -981,6 +1008,7 @@ function render(){
     else v.innerHTML=settingsHTML();
   }
   showSavebar();
+  if(E&&E.kind==='task'&&!E.isNew&&$('#backdrop').classList.contains('open')) refreshSubs();
   const lb=$('#lockBtn'); if(lb&&S.data) lb.classList.toggle('has',!!S.data.secret);
   restoreInputs(kept);
   if(S.refocus){const q=document.querySelector(`.quick[data-date="${S.refocus}"]`);S.refocus=null;if(q)q.focus();}
@@ -992,19 +1020,25 @@ function evHTML(e){
   return `<div class="item ev${e.allDay?' allday':''}" style="--c:${esc(e.color)}" data-act="ev" data-key="${evKey(e)}" title="${esc(e.title)}">
     <span class="ring"></span>${e.allDay?'':`<span class="ev-time">${e.start}</span>`}<span class="ev-title"><span class="${e.hl?'hl':''}">${e.tag?`<b class="ev-tag">[${esc(e.tag)}]</b>`:''}${esc(e.title)}</span></span></div>`;
 }
-function taskHTML(t){
+function groupTasks(list){
+  const ids=new Set(list.map(t=>t.id));
+  return list.filter(t=>!(t.parent&&ids.has(t.parent))).map(t=>({t,subs:list.filter(x=>x.parent===t.id)}));
+}
+function tasksBlock(list){ return groupTasks(list).map(g=>taskHTML(g.t,g.subs)+g.subs.map(x=>taskHTML(x,null,true)).join('')).join(''); }
+function subBadge(subs){ if(!subs||!subs.length) return ''; const n=subs.filter(x=>x.done).length; return `<span class="t-sub${n===subs.length?' all':''}">${n}/${subs.length}</span>`; }
+function taskHTML(t,subs,isSub){
   const c=catColor(t.category);
-  return `<div class="item task${t.done?' done':''}${t.color?' tc':''}" ${t.color?`style="--tc:${esc(t.color)}"`:''} data-act="task" data-id="${esc(t.id)}">
+  return `<div class="item task${t.done?' done':''}${t.color?' tc':''}${isSub?' sub':''}${subs&&subs.length?' has-sub':''}" ${t.color?`style="--tc:${esc(t.color)}"`:''} data-act="task" data-id="${esc(t.id)}">
     <button class="chk" data-act="toggle" data-id="${esc(t.id)}" aria-label="완료">${t.done?CHECK:''}</button>
     <span class="t-title"><span class="${t.hl?'hl':''}">${esc(t.title)}</span></span>
-    ${t.rid?`<span class="t-rep" title="반복">${svg(I.repeat,12,2)}</span>`:''}
+    ${subBadge(subs)}${t.rid?`<span class="t-rep" title="반복">${svg(I.repeat,12,2)}</span>`:''}
     ${t.alarm&&!t.done?`<span class="t-alarm" title="알림 ${t.alarm.slice(11)}">${svg(I.bell,11,2.2)}<span class="t-at">${t.alarm.slice(11)}</span></span>`:''}
-    ${c?`<span class="t-dot" style="--c:${c}"></span>`:''}</div>`;
+    ${c&&!isSub?`<span class="t-dot" style="--c:${c}"></span>`:''}</div>`;
 }
 function daysHTML(){
   const inbox=`<div class="drow inbox"><div class="dg"><span class="inbox-t">날짜 미정</span><span class="dwk"><em>INBOX</em></span>
       <button class="day-add" data-act="new" data-date="" aria-label="추가">${svg(I.plus,15,2.2)}</button></div>
-    <div class="dl">${(S.data.undated||[]).map(taskHTML).join('')}
+    <div class="dl">${tasksBlock(S.data.undated||[])}
       <label class="quick-wrap">${svg(I.plus,14,2.2)}<input class="quick" data-date="" placeholder="언제 할지 모르는 일" enterkeyhint="done" autocomplete="off"></label></div></div>`;
   return S.data.days.map((day,i)=>{
     const dd=+day.date.slice(8),today=day.date===S.today;
@@ -1012,7 +1046,7 @@ function daysHTML(){
       <div class="dg"><span class="dnum">${dd}</span><span class="dwk">${KD[i]}<em>${ED[i]}</em></span>
         ${dd===1?`<span class="dmon">${EM[+day.date.slice(5,7)-1]}</span>`:''}
         <button class="day-add" data-act="new" data-date="${day.date}" aria-label="추가">${svg(I.plus,15,2.2)}</button></div>
-      <div class="dl">${day.events.map(evHTML).join('')}${day.tasks.map(taskHTML).join('')}
+      <div class="dl">${day.events.map(evHTML).join('')}${tasksBlock(day.tasks)}
         <label class="quick-wrap">${svg(I.plus,14,2.2)}<input class="quick" data-date="${day.date}" placeholder="할 일 추가" enterkeyhint="done" autocomplete="off"></label></div>
     </div>`;
   }).join('')+inbox;
@@ -1520,7 +1554,7 @@ function monthHTML(){
   if(!S.selDay||S.selDay.slice(0,7)!==d.ym) S.selDay=S.today.slice(0,7)===d.ym?S.today:d.ym+'-01';
   let h='<div class="month"><div class="mhead">'+KD.map((k,i)=>`<div class="${i===0?'sun':i===6?'sat':''}">${k}<em>${ED[i]}</em></div>`).join('')+'</div><div class="mgrid">';
   d.days.forEach((day,i)=>{
-    const w=i%7,max=3,evs=day.events,open=day.tasks.filter(t=>!t.done).length;
+    const w=i%7,max=3,evs=day.events,open=day.tasks.filter(t=>!t.done&&!t.parent).length;
     h+=`<div class="mcell${day.inMonth?'':' out'}${w===0?' sun':''}${w===6?' sat':''}${day.date===S.today?' today':''}${day.date===S.selDay?' sel':''}" data-act="mday" data-date="${day.date}">
       <span class="mnum">${+day.date.slice(8)}</span>
       ${evs.slice(0,max).map(e=>`<div class="mev" style="--c:${esc(e.color)}"><span class="ring"></span>${e.allDay?'':`<b>${e.start}</b>`}<span class="${e.hl?'hl':''}">${e.tag?`[${esc(e.tag)}] `:''}${esc(e.title)}</span></div>`).join('')}
@@ -1533,7 +1567,7 @@ function monthHTML(){
   const sel=d.days.find(x=>x.date===S.selDay);
   if(sel){
     h+=`<div class="mpanel"><h4>${+sel.date.slice(5,7)}월 ${+sel.date.slice(8)}일 ${KD[dow(sel.date)]}요일<button data-act="gotoweek" data-date="${sel.date}">주간으로 보기</button></h4>
-      ${sel.events.map(evHTML).join('')}${sel.tasks.map(taskHTML).join('')}
+      ${sel.events.map(evHTML).join('')}${tasksBlock(sel.tasks)}
       ${!sel.events.length&&!sel.tasks.length?'<div class="empty" style="padding:22px">일정이 없어요</div>':''}</div>`;
   }
   return h;
@@ -1541,7 +1575,12 @@ function monthHTML(){
 
 
 function tasksHTML(){
-  const ts=S.data.tasks,t0=S.today,ws=sunday(t0),we=addD(ws,7);
+  const all=S.data.tasks, ids=new Set(all.map(t=>t.id)), ts=all.filter(t=>!(t.parent&&ids.has(t.parent))), t0=S.today,ws=sunday(t0),we=addD(ws,7);
+  const row=(t,isSub)=>{ const c=catColor(t.category), subs=isSub?null:all.filter(x=>x.parent===t.id);
+    return `<div class="trow task${t.done?' done':''}${isSub?' sub':''}" data-act="task" data-id="${esc(t.id)}">
+        <button class="chk" data-act="toggle" data-id="${esc(t.id)}" aria-label="완료">${t.done?CHECK:''}</button>
+        <span class="t-title"><span class="${t.hl?'hl':''}">${esc(t.title)}</span></span>${subBadge(subs)}
+        <span class="meta">${!isSub&&t.alarm&&!t.done?`<span class="t-alarm">${svg(I.bell,11,2.2)}${md(t.alarm)} ${t.alarm.slice(11)}</span>`:''}${!isSub&&t.date?`${md(t.date)} ${KD[dow(t.date)]}`:''}${c&&!isSub?`<span class="t-dot" style="--c:${c}"></span>`:''}</span></div>`+(subs||[]).map(x=>row(x,true)).join(''); };
   const by=(a,b)=>(a.date||'9')<(b.date||'9')?-1:(a.date||'9')>(b.date||'9')?1:0;
   const g=[
     ['overdue','지난 할 일',ts.filter(t=>!t.done&&t.date&&t.date<t0)],
@@ -1555,13 +1594,7 @@ function tasksHTML(){
   let any=false;
   g.forEach(([cls,title,list])=>{
     if(!list.length)return; any=true; list.sort(by);
-    h+=`<section class="tl-sec ${cls}"><h3>${title}<small>${list.length}</small></h3>`+list.map(t=>{
-      const c=catColor(t.category);
-      return `<div class="trow task${t.done?' done':''}" data-act="task" data-id="${esc(t.id)}">
-        <button class="chk" data-act="toggle" data-id="${esc(t.id)}" aria-label="완료">${t.done?CHECK:''}</button>
-        <span class="t-title"><span class="${t.hl?'hl':''}">${esc(t.title)}</span></span>
-        <span class="meta">${t.alarm&&!t.done?`<span class="t-alarm">${svg(I.bell,11,2.2)}${md(t.alarm)} ${t.alarm.slice(11)}</span>`:''}${t.date?`${md(t.date)} ${KD[dow(t.date)]}`:''}${c?`<span class="t-dot" style="--c:${c}"></span>`:''}</span></div>`;
-    }).join('')+'</section>';
+    h+=`<section class="tl-sec ${cls}"><h3>${title}<small>${list.length}</small></h3>`+list.map(t=>row(t,false)).join('')+'</section>';
   });
   if(!any) h+='<div class="empty">할 일이 없어요. 위 칸에 적어 보세요.</div>';
   return h+'</div>';
@@ -1725,11 +1758,33 @@ function bindHighlight(){
   view.addEventListener('click',e=>{ if(S.noClick&&Date.now()-S.noClick<700){ e.stopPropagation(); e.preventDefault(); S.noClick=0; } },true);
   view.addEventListener('contextmenu',e=>{ const el=e.target.closest(sel); if(!el) return; e.preventDefault(); if(e.pointerType==='touch'||(S.noClick&&Date.now()-S.noClick<700)) return; const h=hlTarget(el); if(h) toggleHl(h.kind,h.obj); });
 }
+function subsHTML(){
+      const subs=E.isNew?(E.tDraft.subs||[]).map((t,i)=>({id:'',i,title:t,done:false})):allTasks().filter((x,i,a)=>x.parent===E.task.id&&a.findIndex(y=>y.id===x.id)===i);
+  return `<div class="f subs"><label>세부 할 일${subs.length?` <small>${subs.filter(x=>x.done).length}/${subs.length}</small>`:''}</label>
+        ${subs.map(x=>`<div class="srow${x.done?' done':''}">${E.isNew?'<span class="chk"></span>':`<button class="chk" data-ed="subtog" data-id="${esc(x.id)}">${x.done?CHECK:''}</button>`}<span class="s-ti">${esc(x.title)}</span><button class="sx" data-ed="subdel" data-id="${esc(x.id)}" data-i="${x.i==null?'':x.i}" aria-label="삭제">${svg(I.x,13,2.4)}</button></div>`).join('')}
+        <div class="sadd">${svg(I.plus,15,2.2)}<input id="subAdd" placeholder="세부 할 일 추가" enterkeyhint="done" autocomplete="off"></div>
+        ${subs.length?'<div class="shint">세부 할 일을 모두 체크하면 이 할 일도 자동으로 체크돼요</div>':''}</div>`;
+}
+function refreshSubs(){ const el=document.querySelector('#sheet .f.subs'); if(!el||!E||E.kind!=='task') return; const f=document.activeElement&&document.activeElement.id==='subAdd', v=f?$('#subAdd').value:''; el.outerHTML=subsHTML(); if(f){ const n=$('#subAdd'); n.value=v; n.focus(); } }
+function josa(w){ const c=String(w||'').trim().slice(-1).charCodeAt(0); if(c>=0xAC00&&c<=0xD7A3) return (c-0xAC00)%28?'을':'를'; return '을(를)'; }
+async function addSub(inp){
+  const t=inp.value.trim(); if(!t||!E) return; inp.value='';
+  if(E.isNew){ E.tDraft.subs.push(t); renderEditor(); const n=$('#subAdd'); if(n) n.focus(); return; }
+  try{ await write('addTask',{title:t,date:E.task.date||'',parent:E.task.id}); await reload(); }
+  catch(e){ inp.value=t; toast('추가 실패: '+errMsg(e)); return; }
+  refreshSubs(); const n=$('#subAdd'); if(n) n.focus();
+}
+async function delSub(id){
+  try{ await write('deleteTask',id); await reload(); refreshSubs(); }
+  catch(e){ toast('삭제 실패: '+errMsg(e)); }
+}
 async function toggleTask(id){
   const t=findTask(id); if(!t)return;
-  t.done=!t.done; render();
-  try{await write('toggleTask',id,t.done);}
-  catch(e){t.done=!t.done;render();toast('저장 실패: '+errMsg(e));}
+  const p=t.parent?findTask(t.parent):null, pWas=p&&p.done;
+  try{ await write('toggleTask',id,!t.done); await reload(); }
+  catch(e){ toast('저장 실패: '+errMsg(e)); return; }
+  if(p){ const p2=findTask(p.id); if(p2&&p2.done&&!pWas) toast(`세부 할 일을 다 해서 '${p2.title}'${josa(p2.title)} 완료했어요`); }
+  if(E&&E.task&&(E.task.id===id||E.task.id===(t.parent||''))) refreshSubs();
 }
 
 
@@ -1769,7 +1824,7 @@ function openEditor({date,task,ev}){
   E={isNew,kind:ev?'event':'task',task,ev,alarmTouched:false,delArmed:false,draft:{}};
   const d0=date||S.today;
   E.tDraft=task?{title:task.title,date:task.date||'',category:task.category||'',memo:task.memo||'',color:task.color||'',alarmOn:!!task.alarm,alarmDate:task.alarm?task.alarm.slice(0,10):(task.date||S.today),alarmTime:task.alarm?task.alarm.slice(11):'09:00',repeat:'none'}
-    :{title:'',date:d0,category:'',memo:'',color:'',alarmOn:false,alarmDate:d0,alarmTime:'09:00',repeat:'none',days:[dow(d0)]};
+    :{title:'',date:d0,category:'',memo:'',color:'',alarmOn:false,alarmDate:d0,alarmTime:'09:00',repeat:'none',days:[dow(d0)],subs:[]};
   E.eDraft=ev?{title:ev.title,date:ev.startDate,endDate:ev.endDate,allDay:ev.allDay,start:ev.start||'09:00',end:ev.end||'10:00',location:ev.location||'',memo:'',category:ev.category||'',alarm:'',loading:ev.editable}
     :{title:'',date:d0,endDate:d0,allDay:false,start:'09:00',end:'10:00',location:'',memo:'',category:'',alarm:String(S.defaultAlarm||''),loading:false};
   renderEditor(); $('#backdrop').classList.add('open'); document.body.style.overflow='hidden';
@@ -1800,14 +1855,16 @@ function renderEditor(){
   }
   h+=`<input class="title-input" id="fTitle" data-k="title" placeholder="${k==='task'?'무엇을 해야 하나요?':'일정 제목'}" value="${esc(d.title)}" autocomplete="off" enterkeyhint="done">`;
   if(k==='task'){
-    const rep=E.isNew&&d.repeat&&d.repeat!=='none';
-    h+=`<div class="f">${E.isNew?`<div class="row2"><div><span class="lbl">${rep?'시작일':'날짜'}</span><input class="inp" type="date" data-k="date" value="${d.date}"></div>
+    const rep=E.isNew&&d.repeat&&d.repeat!=='none', isSub=!E.isNew&&E.task&&E.task.parent;
+    if(isSub){ const p=findTask(E.task.parent); h+=`<div class="note sub-note">${svg(I.subtask,14,2)}<span>세부 할 일 · <b>${esc(p?p.title:'')}</b></span></div>`; }
+    else if(!rep) h+=subsHTML();
+    h+=`<div class="f${isSub?' hide':''}">${E.isNew?`<div class="row2"><div><span class="lbl">${rep?'시작일':'날짜'}</span><input class="inp" type="date" data-k="date" value="${d.date}"></div>
         <div><span class="lbl">반복</span><select class="inp" data-k="repeat" data-re="1">${[['none','안 함'],['매일','매일'],['평일','평일 (월–금)'],['매주','매주'],['매월','매월']].map(([v,l])=>`<option value="${v}" ${d.repeat===v?'selected':''}>${l}</option>`).join('')}</select></div></div>`
         :`<label>날짜</label><input class="inp" type="date" data-k="date" value="${d.date}">`}
       ${rep&&d.repeat==='매주'?`<div class="dowpick">${KD.map((k,i)=>`<button class="dow${(d.days||[]).includes(i)?' on':''}${i===0?' sun':i===6?' sat':''}" data-ed="dow" data-i="${i}">${k}</button>`).join('')}</div>`:''}
       ${rep&&d.repeat==='매월'?`<div class="rep-hint">매월 ${+(d.date||S.today).slice(8)}일마다 생겨요</div>`:''}
       ${!E.isNew&&E.task&&E.task.rid?`<div class="note rep-note">${svg(I.repeat,14,2)}<span>반복 할 일이에요. 여기서 고치면 이 날 것만 바뀌어요.</span><button class="link-btn" data-ed="stoprep">반복 그만하기</button></div>`:''}</div>
-      <div class="f"><div class="switch-row"><span>${rep?'알림 받기 (매번)':'알림 받기'}</span><input type="checkbox" class="sw" data-k="alarmOn" data-re="1" ${d.alarmOn?'checked':''}></div>
+      <div class="f${isSub?' hide':''}"><div class="switch-row"><span>${rep?'알림 받기 (매번)':'알림 받기'}</span><input type="checkbox" class="sw" data-k="alarmOn" data-re="1" ${d.alarmOn?'checked':''}></div>
       ${d.alarmOn?(rep?`<div style="margin-top:10px"><input class="inp" type="time" data-k="alarmTime" value="${d.alarmTime}"></div>`:`<div class="row2" style="margin-top:10px"><input class="inp" type="date" data-k="alarmDate" value="${d.alarmDate}"><input class="inp" type="time" data-k="alarmTime" value="${d.alarmTime}"></div>`):''}</div>
       <div class="f"><label>색</label><div class="tcolors"><button class="tcol none${!d.color?' on':''}" data-ed="tcol" data-c="" title="분류 색 따르기">${svg(I.x,12,2.4)}</button>${TCOLORS.map(c=>`<button class="tcol${d.color===c?' on':''}" style="--c:${c}" data-ed="tcol" data-c="${c}"><i></i></button>`).join('')}</div></div>`;
   }else{
@@ -1836,6 +1893,8 @@ function bindEditor(){
     else if(a==='tcol'){E.tDraft.color=b.dataset.c;renderEditor();}
     else if(a==='dow'){const d=E.tDraft,i=+b.dataset.i;d.days=d.days||[];d.days=d.days.includes(i)?d.days.filter(x=>x!==i):[...d.days,i];renderEditor();}
     else if(a==='stoprep'){stopRep(E.task.rid);}
+    else if(a==='subtog'){ toggleTask(b.dataset.id); }
+    else if(a==='subdel'){ if(E.isNew){ E.tDraft.subs.splice(+b.dataset.i,1); renderEditor(); } else delSub(b.dataset.id); }
     else if(a==='save')saveEditor();
     else if(a==='del'){if(!E.delArmed){E.delArmed=true;renderEditor();setTimeout(()=>{if(E&&E.delArmed){E.delArmed=false;renderEditor();}},3000);}else deleteItem();}
   });
@@ -1852,7 +1911,8 @@ function bindEditor(){
   };
   $('#sheet').addEventListener('input',upd);
   $('#sheet').addEventListener('change',upd);
-  $('#sheet').addEventListener('keydown',e=>{if(e.target.id==='fTitle'&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();saveEditor();}});
+  $('#sheet').addEventListener('keydown',e=>{if(e.target.id==='fTitle'&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();saveEditor();}
+    if(e.target.id==='subAdd'&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();addSub(e.target);}});
 }
 async function saveEditor(){
   const k=E.kind,d=k==='task'?E.tDraft:E.eDraft;
@@ -1867,7 +1927,8 @@ async function saveEditor(){
         closeEditor(); toast('반복 할 일을 만들었어요'); await reload(); return;
       }
       const o={title:d.title.trim(),date:d.date||'',category:d.category,memo:d.memo,color:d.color||'',alarm:d.alarmOn&&d.alarmDate&&d.alarmTime?d.alarmDate+' '+d.alarmTime:''};
-      if(E.isNew)await write('addTask',o); else await write('updateTask',E.task.id,o);
+      if(E.isNew){ const r=await write('addTask',o); for(const st of (d.subs||[])) await write('addTask',{title:st,date:o.date,parent:r.id}); }
+      else await write('updateTask',E.task.id,o);
     }else{
       if(!d.date)throw new Error('날짜를 선택해 주세요.');
       const o={title:d.title.trim(),date:d.date,endDate:d.allDay?(d.endDate||d.date):'',start:d.allDay?'':d.start,end:d.allDay?'':d.end,location:d.location,memo:d.memo,category:d.category};
@@ -1909,6 +1970,7 @@ const Mock=(()=>{
   let k=0;const tk=(off,title,cat,done,alarm)=>({id:'t'+(++k),date:off===null?'':addD(ws,off),title,category:cat||'',done:!!done,alarm:alarm?addD(ws,off)+' '+alarm:'',memo:''});
   let tasks=[tk(0,'광고 영상 최종 확인','미디어국',true),Object.assign(tk(1,'사역보고서 메일 보내기','담임목사님',false,'09:00'),{rid:'rx2'}),Object.assign(tk(1,'주간 스케줄 PDF','담임목사님',true),{rid:'rx1'}),tk(2,'LIFTOFF RSVP 현황 공유','LIFT'),
     Object.assign(tk(2,'잠언 본문 묵상','설교'),{color:'#6B4FBB'}),tk(3,'영어 자막 이미지 업로드','미디어국'),Object.assign(tk(4,'예산안 초안 검토','교육국',false,'14:00'),{color:'#C2453A',hl:true}),tk(4,'수련회 봉사자 명단','교육국'),tk(5,'야고보서 5장 설교 초안','설교'),tk(6,'장보기','개인'),tk(null,'노트북 백업','개인'),tk(-3,'재산세 서류 정리','담임목사님')];
+  { const p=tasks.find(t=>t.title==='예산안 초안 검토'); if(p){ [['교육국 항목 정리',true],['미디어국 견적 받기',false],['LIFT 예산 확인',false]].forEach(([ti,dn])=>tasks.push({id:'t'+(++k),date:p.date,title:ti,category:'',done:dn,alarm:'',memo:'',parent:p.id})); } }
   let memos={};memos[ws]={text:'• 성탄 행사 큐시트 확정\n• 하늘향기 표지 사진 고르기\n• 수련회 장소 계약금 확인',drawing:''};
   let L=[{name:'LIFT 회의록',url:'https:\/\/docs.google.com/document/d/example',icon:'doc',color:'#4C5FD5'},{name:'LIFT 재적부',url:'https:\/\/script.google.com/macros/s/example/exec',icon:'users',color:'#2F8F6B'},
     {name:'미디어국 요청서',url:'https:\/\/script.google.com/macros/s/example2/exec',icon:'video',color:'#C7832E'},{name:'재정 시스템',url:'https:\/\/script.google.com/macros/s/example3/exec',icon:'money',color:'#5A6B87'},{name:'설교 원고',url:'https:\/\/drive.google.com',icon:'mic',color:'#8A5CB8'}];
@@ -1922,13 +1984,13 @@ const Mock=(()=>{
     getMemo:s=>{const m=memos[s]||{};return{start:s,drawing:m.drawing||'',images:m.images||[]};},
     getMonth:ym=>{const gs=sunday(ym+'-01');return Object.assign(meta(),{ym,days:daysFor(gs,42,ym)});},
     getAllTasks:()=>Object.assign(meta(),{tasks}),
-    addTask:o=>{const t={id:'t'+(++k),date:o.date||'',title:o.title,category:o.category||'',done:false,alarm:o.alarm||'',memo:o.memo||''};tasks.push(t);return t;},
+    addTask:o=>{const p=o.parent?tasks.find(x=>x.id===o.parent):null; if(o.parent&&!p) throw new Error('상위 할 일을 찾을 수 없어요'); const t={id:'t'+(++k),date:p?p.date:(o.date||''),title:o.title,category:o.category||'',done:false,alarm:o.alarm||'',memo:o.memo||'',parent:p?p.id:''};tasks.push(t); if(p) p.done=false; return t;},
     updateTask:(id,o)=>{Object.assign(tasks.find(t=>t.id===id),o);return true;},
-    toggleTask:(id,d)=>{tasks.find(t=>t.id===id).done=d;return true;},
+    toggleTask:(id,d)=>{const t=tasks.find(t=>t.id===id);t.done=d; if(t.parent){const p=tasks.find(x=>x.id===t.parent),ks=tasks.filter(x=>x.parent===t.parent); if(p) p.done=ks.every(x=>x.done);} else if(d) tasks.forEach(x=>{if(x.parent===id)x.done=true;}); return true;},
     getSecret:(st,pin)=>pin==='1234'?{ok:true,start:st,text:(memos['sec:'+st]||''),updated:''}:{ok:false,msg:'비번이 맞지 않아요'},
     saveSecret:(st,pin,t)=>{ if(pin!=='1234') return {ok:false,msg:'비번이 맞지 않아요'}; memos['sec:'+st]=t; return {ok:true,updated:'2026-12-03 18:30'}; },
     setHighlight:(kind,id,date,on)=>{ if(kind==='task') tasks.find(t=>t.id===id).hl=on; else events.forEach(e=>{ if(e.id===id&&e.startDate===date) e.hl=on; }); return true; },
-    deleteTask:id=>{tasks=tasks.filter(t=>t.id!==id);return true;},
+    deleteTask:id=>{const t=tasks.find(x=>x.id===id); tasks=tasks.filter(x=>x.id!==id&&x.parent!==id); if(t&&t.parent){const p=tasks.find(x=>x.id===t.parent),ks=tasks.filter(x=>x.parent===t.parent); if(p&&ks.length) p.done=ks.every(x=>x.done);} return true;},
     addEvent:o=>{events.push({id:'e'+(++n),calId:'cal',title:o.title,allDay:!o.start,start:o.start||'',end:o.end||'',startDate:o.date,endDate:o.endDate||o.date,color:col(o.category),calName:'jyy20423@gmail.com',location:o.location||'',category:o.category||'',recurring:false,editable:true});return true;},
     updateEvent:(c,id,o)=>{const e=events.find(x=>x.id===id);Object.assign(e,{title:o.title,allDay:!o.start,start:o.start,end:o.end,startDate:o.date,endDate:o.endDate||o.date,location:o.location,category:o.category,color:col(o.category)});return true;},
     deleteEvent:(c,id)=>{events=events.filter(e=>e.id!==id);return true;},
