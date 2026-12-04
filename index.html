@@ -432,6 +432,35 @@ input[type=date].inp,input[type=time].inp{color-scheme:light}
 .note-ink{z-index:3}
 .note-live{z-index:4}
 .note-live{cursor:text}
+.lockbtn{position:relative}
+.lockbtn.has::after{content:'';position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--surface)}
+.sec-ov{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:rgba(27,30,36,.55);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1)}
+.sec-ov.open{display:flex}
+.sec-card{position:relative;background:var(--surface2,#FFFDF8);border:1px solid var(--line);border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:rise .2s ease-out}
+.sec-card.pin{width:min(340px,100%);padding:30px 26px 24px;text-align:center}
+.sec-x{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink3)}
+.sec-ic{width:56px;height:56px;margin:0 auto 12px;border-radius:18px;display:grid;place-items:center;background:#1B1E24;color:#E2C48F}
+.sec-ic.sm{width:34px;height:34px;border-radius:11px;margin:0}
+.sec-t{font-size:18px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.sec-s{font-size:12.5px;color:var(--ink3);margin-top:4px;word-break:keep-all}
+.pin-dots{display:flex;justify-content:center;gap:16px;margin:22px 0 8px}
+.pin-dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink4);transition:all .12s}
+.pin-dots i.on{background:var(--ink);border-color:var(--ink);transform:scale(1.05)}
+.pin-msg{min-height:20px;font-size:12.5px;color:var(--sun);font-weight:600}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.pk{height:62px;border-radius:18px;background:var(--field);border:1px solid var(--line);font-size:24px;font-weight:500;color:var(--ink);font-feature-settings:'tnum'}
+.pk:active{background:var(--goldSoft)}
+.pk.fn{background:transparent;border-color:transparent;display:grid;place-items:center;color:var(--ink3)}
+.shake{animation:shake .38s}
+@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.sec-card.ed{width:min(720px,100%);height:min(720px,100%);display:flex;flex-direction:column;padding:16px 18px 14px}
+.sec-head{display:flex;align-items:center;gap:11px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.sec-head .sec-t{font-size:16px}.sec-head .sec-s{margin-top:1px}
+.sec-state{font-size:12px;color:var(--ink3)}
+.sec-lock{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:11px;background:#1B1E24;color:#fff;font-weight:650;font-size:13.5px}
+.sec-text{flex:1;width:100%;border:0;outline:none;resize:none;background:transparent;padding:14px 4px;font-size:16px;line-height:1.75;color:var(--ink);font-family:inherit;word-break:keep-all}
+.sec-foot{font-size:11.5px;color:var(--ink4);text-align:center;padding-top:8px;border-top:1px solid var(--line)}
+@media (max-width:720px){ .sec-card.ed{height:100%;border-radius:20px} .sec-state{display:none} }
 .hl{background:linear-gradient(100deg,rgba(255,226,84,0) .6%,rgba(255,226,84,.85) 2.2%,rgba(255,222,70,.62) 6%,rgba(255,222,70,.5) 92%,rgba(255,226,84,.8) 97%,rgba(255,226,84,0) 99.4%);
   border-radius:3px .6em .4em 4px;padding:.06em .3em;margin:0 -.3em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .done .hl{background:rgba(255,226,84,.25)}
@@ -565,6 +594,8 @@ const I = {
   x:'<path d="M18 6L6 18M6 6l12 12"/>',
   bell:'<path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/>',
   pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4z"/>',
+  back:'<path d="M21 5H9l-6 7 6 7h12a1 1 0 001-1V6a1 1 0 00-1-1z"/><path d="M17 9.5l-5 5M12 9.5l5 5"/>',
+  lock:'<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/><path d="M12 14.5v2.5"/>',
   crop:'<path d="M6 2v14a2 2 0 002 2h14"/><path d="M18 22V8a2 2 0 00-2-2H2"/>',
   hl:'<path d="M9 11l-6 6v3h9l3-3"/><path d="M22 12l-4.6 4.6a2 2 0 01-2.8 0l-5.2-5.2a2 2 0 010-2.8L14 4"/>',
   eraser:'<path d="M20 20H8.5L3.6 15.1a2 2 0 010-2.8l9.9-9.9a2 2 0 012.8 0l4.9 4.9a2 2 0 010 2.8L13 18.3"/><path d="M6 11l7 7"/>',
@@ -811,7 +842,7 @@ async function load(fresh){
     if(view!=='settings'&&(painted||fresh)&&S.data&&!S.data.skeleton&&(S.outbox.length||(S.opSeq||0)!==seq0)) return;
     S.cache[key]=d; if(view!=='settings') cacheSet(key,d);
     const same=painted&&!S.data.skeleton&&JSON.stringify(stripMemo(d))===JSON.stringify(stripMemo(S.data));
-    if(!same){ applyData(d); render(); }
+    if(!same){ if(S.composing&&view!=='settings') S.deferKey=key; else { applyData(d); render(); } }
     if(S.pendingOpen){const p=S.pendingOpen;S.pendingOpen=null;const t=findTask(p);if(t)openEditor({task:t});}
     if(view==='week') prefetch([addD(S.weekStart,7),addD(S.weekStart,-7),addD(S.weekStart,14)],[S.weekStart.slice(0,7)]);
     else if(view==='month') prefetch([],[addM(S.ym,1),addM(S.ym,-1)]);
@@ -862,8 +893,80 @@ function setHeader(){
   }else pr.hidden=true;
 }
 
+const SEC={start:null,pin:'',text:'',saveT:null,idleT:null,busy:false};
+function secretEl(){ let o=$('#secOv'); if(!o){ o=document.createElement('div'); o.id='secOv'; o.className='sec-ov'; document.body.appendChild(o);
+  o.addEventListener('click',e=>{ const b=e.target.closest('[data-sec]'); if(!b) { if(e.target===o) lockSecret(); return; } const a=b.dataset.sec;
+    if(a==='k') pinKey(b.dataset.v); else if(a==='back') pinKey('back'); else if(a==='close'||a==='lock') lockSecret(); });
+  o.addEventListener('input',e=>{ if(e.target.id==='secText'){ SEC.text=e.target.value; secTouch(); clearTimeout(SEC.saveT); SEC.saveT=setTimeout(saveSecret,900); secState('입력 중…'); } });
+  o.addEventListener('pointerdown',secTouch); }
+  return o; }
+function openSecret(){
+  if(!S.data||!S.data.start) return;
+  if(S.online===false){ toast('비밀 메모는 인터넷이 연결돼야 열려요'); return; }
+  SEC.start=S.data.start; SEC.pin=''; SEC.text='';
+  const o=secretEl(); o.classList.add('open'); document.body.style.overflow='hidden'; pinView('');
+}
+function pinView(msg,shake){
+  const e=addD(SEC.start,6), dots=[0,1,2,3].map(i=>`<i class="${i<SEC.pin.length?'on':''}"></i>`).join('');
+  const keys=['1','2','3','4','5','6','7','8','9','','0','back'].map(k=>k===''?'<span></span>':k==='back'?`<button class="pk fn" data-sec="back" aria-label="지우기">${svg(I.back,22,1.8)}</button>`:`<button class="pk" data-sec="k" data-v="${k}">${k}</button>`).join('');
+  secretEl().innerHTML=`<div class="sec-card pin${shake?' shake':''}"><button class="sec-x" data-sec="close" aria-label="닫기">${svg(I.x,18,2)}</button>
+    <div class="sec-ic">${svg(I.lock,26,1.9)}</div><div class="sec-t">비밀 메모</div><div class="sec-s">${md(SEC.start)} – ${md(e)} · 비번 4자리를 눌러 주세요</div>
+    <div class="pin-dots">${dots}</div><div class="pin-msg">${esc(msg||'')}</div><div class="pin-pad">${keys}</div></div>`;
+}
+async function pinKey(k){
+  if(SEC.busy) return;
+  if(k==='back'){ SEC.pin=SEC.pin.slice(0,-1); pinView(''); return; }
+  if(!/^[0-9]$/.test(k)||SEC.pin.length>=4) return;
+  SEC.pin+=k; pinView('');
+  if(SEC.pin.length<4) return;
+  SEC.busy=true; pinView('확인 중…');
+  try{
+    const r=await api('getSecret',SEC.start,SEC.pin);
+    if(!r||!r.ok){ SEC.pin=''; pinView(r&&r.msg||'비번이 맞지 않아요',true); if(navigator.vibrate) try{navigator.vibrate([30,40,30]);}catch(_){} return; }
+    SEC.text=r.text||''; secEditor(r.updated);
+  }catch(e){ SEC.pin=''; pinView(e.offline?'인터넷이 연결돼야 열려요':errMsg(e),true); }
+  finally{ SEC.busy=false; }
+}
+function secEditor(updated){
+  const e=addD(SEC.start,6);
+  secretEl().innerHTML=`<div class="sec-card ed"><div class="sec-head"><span class="sec-ic sm">${svg(I.lock,16,2.1)}</span><div><div class="sec-t">비밀 메모</div><div class="sec-s">${md(SEC.start)} – ${md(e)}</div></div>
+    <span class="spacer"></span><span class="sec-state" id="secState">${updated?'저장됨 · '+esc(String(updated).slice(5,16)):''}</span><button class="btn sec-lock" data-sec="lock">${svg(I.lock,15,2.2)}잠그기</button></div>
+    <textarea id="secText" class="sec-text" spellcheck="false" placeholder="여기 쓴 내용은 비번을 눌러야만 볼 수 있어요"></textarea>
+    <div class="sec-foot">3분 동안 손대지 않거나 앱을 벗어나면 자동으로 잠겨요</div></div>`;
+  const ta=$('#secText'); ta.value=SEC.text; if(!isMobile()) setTimeout(()=>ta.focus(),40); secTouch();
+}
+function secState(t){ const e=$('#secState'); if(e) e.textContent=t; }
+function secTouch(){ clearTimeout(SEC.idleT); if(SEC.pin.length===4) SEC.idleT=setTimeout(lockSecret,180000); }
+async function saveSecret(){
+  clearTimeout(SEC.saveT); SEC.saveT=null; if(SEC.pin.length!==4||!SEC.start) return;
+  const start=SEC.start, pin=SEC.pin, text=SEC.text;
+  try{ const r=await api('saveSecret',start,pin,text); if(r&&r.ok){ secState('저장됨'); const has=!!text.trim();
+      Object.values(S.cache).forEach(d=>{ if(d&&d.start===start) d.secret=has; }); if(S.data&&S.data.start===start){ S.data.secret=has; const lb=$('#lockBtn'); if(lb) lb.classList.toggle('has',has); } }
+    else secState((r&&r.msg)||'저장 실패'); }
+  catch(e){ secState(e.offline?'오프라인 · 저장 못 함':'저장 실패'); toast('비밀 메모 저장 실패: '+errMsg(e)); }
+}
+async function lockSecret(){
+  const o=$('#secOv'); if(!o||!o.classList.contains('open')) return;
+  if(SEC.saveT) await saveSecret();
+  clearTimeout(SEC.idleT); SEC.pin=''; SEC.text=''; SEC.start=null;
+  o.innerHTML=''; o.classList.remove('open'); document.body.style.overflow=N.full?'hidden':'';
+}
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) lockSecret(); });
+document.addEventListener('keydown',e=>{ const o=$('#secOv'); if(!o||!o.classList.contains('open')) return;
+  if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); lockSecret(); return; }
+  if(SEC.pin.length<4&&!$('#secText')){ if(/^[0-9]$/.test(e.key)){ e.preventDefault(); pinKey(e.key); } else if(e.key==='Backspace'){ e.preventDefault(); pinKey('back'); } }
+  if(e.target.id!=='secText') e.stopPropagation(); },true);
+function keepInputs(){
+  const act=document.activeElement;
+  return [...document.querySelectorAll('#view .quick,#view #tlAdd')].filter(i=>i.value||i===act).map(i=>({sel:i.id?'#'+i.id:`.quick[data-date="${i.dataset.date}"]`,v:i.value,f:i===act,s:i.selectionStart,e:i.selectionEnd}));
+}
+function restoreInputs(list){
+  list.forEach(k=>{ const n=document.querySelector('#view '+k.sel); if(!n) return; if(!n.value&&k.v) n.value=k.v;
+    if(k.f&&!S.refocus&&document.activeElement!==n){ n.focus({preventScroll:true}); try{n.setSelectionRange(k.s,k.e);}catch(_){} } });
+}
 function render(){
-  setHeader(); S.evMap={};
+  setHeader(); S.evMap={}; S.deferKey=null;
+  const kept=keepInputs();
   const v=$('#view');
   if(S.view==='week'){
     const keep=$('#pageR')&&$('#pageL')&&N.start===S.data.start;
@@ -878,6 +981,8 @@ function render(){
     else v.innerHTML=settingsHTML();
   }
   showSavebar();
+  const lb=$('#lockBtn'); if(lb&&S.data) lb.classList.toggle('has',!!S.data.secret);
+  restoreInputs(kept);
   if(S.refocus){const q=document.querySelector(`.quick[data-date="${S.refocus}"]`);S.refocus=null;if(q)q.focus();}
 }
 
@@ -927,6 +1032,7 @@ function noteHTML(){
     <div class="note-head">
       <div><div class="note-kicker">WEEKLY NOTE</div><div class="note-range">${md(s)} – ${md(e)}</div></div>
       <span class="note-state" id="noteState"></span><span class="spacer"></span>
+      <button class="ntool lockbtn${S.data.secret?' has':''}" data-n="secret" id="lockBtn" title="비밀 메모">${svg(I.lock,18,2)}</button>
       <div class="ink-ops" id="inkOps"></div>
       <button class="ntool" data-n="full" id="fullBtn" title="크게 보기">${svg(I.expand,18,2)}</button>
     </div>
@@ -1282,7 +1388,8 @@ function bindNote(){
   view.addEventListener('click',e=>{
     const b=e.target.closest('[data-n]'); if(!b) return;
     const a=b.dataset.n;
-    if(a==='cropdone') endCrop(true);
+    if(a==='secret') openSecret();
+    else if(a==='cropdone') endCrop(true);
     else if(a==='cropcancel') endCrop(false);
     else if(a==='cropreset'&&N.crop){ N.crop.c=[0,0,0,0]; const b=$('#cropBox'); if(b) b.style.cssText=cropBoxCss(N.crop.c); const ci=$('#cropIn'); if(ci) ci.style.cssText=cropCss(N.crop.c); }
     else if(a==='full') toggleFull();
@@ -1363,6 +1470,8 @@ function bind(){
       else{S.weekStart=sunday(a.dataset.date);S.view='week';load();}
     }
   });
+  view.addEventListener('compositionstart',()=>{ S.composing=true; });
+  view.addEventListener('compositionend',()=>{ S.composing=false; setTimeout(()=>{ if(!S.composing&&S.deferKey&&S.deferKey===viewKey()&&S.cache[S.deferKey]){ applyData(JSON.parse(JSON.stringify(S.cache[S.deferKey]))); render(); } },60); });
   view.addEventListener('keydown',e=>{
     if(e.key!=='Enter'||e.isComposing||e.keyCode===229)return;
     if(e.target.classList.contains('quick')){e.preventDefault();submitQuick(e.target);}
@@ -1816,6 +1925,8 @@ const Mock=(()=>{
     addTask:o=>{const t={id:'t'+(++k),date:o.date||'',title:o.title,category:o.category||'',done:false,alarm:o.alarm||'',memo:o.memo||''};tasks.push(t);return t;},
     updateTask:(id,o)=>{Object.assign(tasks.find(t=>t.id===id),o);return true;},
     toggleTask:(id,d)=>{tasks.find(t=>t.id===id).done=d;return true;},
+    getSecret:(st,pin)=>pin==='1234'?{ok:true,start:st,text:(memos['sec:'+st]||''),updated:''}:{ok:false,msg:'비번이 맞지 않아요'},
+    saveSecret:(st,pin,t)=>{ if(pin!=='1234') return {ok:false,msg:'비번이 맞지 않아요'}; memos['sec:'+st]=t; return {ok:true,updated:'2026-12-03 18:30'}; },
     setHighlight:(kind,id,date,on)=>{ if(kind==='task') tasks.find(t=>t.id===id).hl=on; else events.forEach(e=>{ if(e.id===id&&e.startDate===date) e.hl=on; }); return true; },
     deleteTask:id=>{tasks=tasks.filter(t=>t.id!==id);return true;},
     addEvent:o=>{events.push({id:'e'+(++n),calId:'cal',title:o.title,allDay:!o.start,start:o.start||'',end:o.end||'',startDate:o.date,endDate:o.endDate||o.date,color:col(o.category),calName:'jyy20423@gmail.com',location:o.location||'',category:o.category||'',recurring:false,editable:true});return true;},
