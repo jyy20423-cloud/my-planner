@@ -208,8 +208,12 @@ body.loading .page-l .dl:empty{background-image:linear-gradient(90deg,transparen
 .nsz{font-weight:650;color:var(--ink2)}
 .note-ink,.note-live{position:absolute;left:0;top:0;width:100%;height:100%}
 .note-ink{pointer-events:none}
-.page-r.full{position:fixed;inset:0;z-index:70;border:0;border-radius:0;padding:max(14px,env(safe-area-inset-top)) 18px max(14px,env(safe-area-inset-bottom));background:var(--bg)}
+.page-r.full{position:fixed;inset:0;height:auto!important;max-height:none!important;z-index:70;border:0;border-radius:0;padding:max(14px,env(safe-area-inset-top)) 18px max(14px,env(safe-area-inset-bottom));background:var(--bg)}
 .page-r.full .note-stage{align-items:center}
+.note-stage{align-items:flex-start}
+.page-r:not(.full) .note-stage{justify-content:center}
+.note-kicker,.note-range{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.page-r.full #fullBtn{width:auto;height:36px;padding:0 14px 0 11px;gap:6px;display:inline-flex;align-items:center;border-radius:999px;background:#1B1E24;color:#fff;font-size:13.5px;font-weight:650;white-space:nowrap}
 
 
 .month{background:var(--surface);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;flex:1 1 0;min-height:560px}
@@ -356,6 +360,23 @@ input[type=date].inp,input[type=time].inp{color-scheme:light}
   .prog{display:none}
 }
 @media (max-width:1100px){ .brand{min-width:0} .brand b{display:none} .prog{display:none} }
+button,.btn,.lk,.chip,.today-btn,.seg button,.btn-primary,.nbtn,.pk,.hl-btn,.sec-lock{white-space:nowrap;word-break:keep-all}
+.today-btn,.seg button,.btn-primary{flex-shrink:0}
+@media (min-width:721px) and (max-width:1000px){
+  .topbar{gap:10px;padding:0 16px}
+  .period-text{min-width:0;padding:0 4px}
+  .period-main{font-size:clamp(15px,1.9vw,18px);white-space:nowrap}
+  .period-sub{white-space:nowrap}
+  .seg button{padding:0 clamp(8px,1.2vw,15px);font-size:clamp(12px,1.45vw,13px)}
+  .today-btn{padding:0 clamp(9px,1.2vw,14px);margin-left:2px}
+  .btn-primary{padding:0 12px 0 10px}
+}
+@media (min-width:721px) and (max-width:1100px){
+  .note-head{gap:2px}
+  .note-head .note-state,.note-head .spacer{display:none}
+  .note-head>div:first-child{flex:1 1 auto;min-width:0}
+  .note-head .ntool{width:32px;height:32px}
+}
 
 
 @media (max-width:720px){
@@ -1206,7 +1227,7 @@ function layoutNote(){
   const W=st.clientWidth; let s;
   if(N.full){ const H=st.clientHeight||NP.H; s=Math.min(W/NP.W,H/NP.H,3); st.style.height=''; }
   else if(stacked){ s=Math.min(W/NP.W,1.45); st.style.height=Math.round(NP.H*s)+'px'; }
-  else{ s=Math.min(W/NP.W,1.6); st.style.height=''; }
+  else{ const ws=Math.min(W/NP.W,1.6), H=st.clientHeight, hs=H?H/NP.H:ws; s=hs>=ws*.62?Math.min(ws,hs):ws; st.style.height=''; }
   s=Math.max(s,.3);
   sc.style.width=NP.W*s+'px'; sc.style.height=NP.H*s+'px'; pg.style.transform=`scale(${s})`; N.scale=s;
 }
@@ -1255,7 +1276,7 @@ function textTools(){
 function noteTools(){
   const pg=$('#notePage'); if(!pg) return;
   lc.style.touchAction='pan-y';
-  $('#fullBtn').innerHTML=svg(N.full?I.shrink:I.expand,18,2);
+  $('#fullBtn').innerHTML=N.full?svg(I.shrink,16,2.2)+'<span>돌아가기</span>':svg(I.expand,18,2); $('#fullBtn').title=N.full?'돌아가기':'크게 보기';
   if(N.crop){ $('#noteBar').innerHTML=`<span class="nhint">${svg(I.crop,15,2.2)} 모서리를 끌어 자르고, 안쪽을 끌어 옮겨요</span><span class="ncrop-act"><button class="nbtn ghost" data-n="cropreset">원래대로</button><button class="nbtn ghost" data-n="cropcancel">취소</button><button class="nbtn" data-n="cropdone">완료</button></span>`; return; }
   if(N.textMode){ $('#noteBar').innerHTML=textTools(); return; }
   const t=(v,ic,l)=>`<button class="ntool${N.tool===v?' on':''}" data-n="tool" data-v="${v}" title="${l}">${svg(ic,19,1.9)}</button>`;
