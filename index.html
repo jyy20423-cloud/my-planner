@@ -1456,10 +1456,10 @@ function nClick(e){
     const last=ed.lastChild, k=document.createRange(); k.selectNodeContents(last); k.collapse(false); sel.removeAllRanges(); sel.addRange(k);
     ed.classList.remove('empty'); if(idx>used) memoChanged();
   }else{
-    lc.style.pointerEvents='none'; let p=null;
+    lc.style.pointerEvents='none'; const z0=ed.style.zIndex; ed.style.zIndex='30'; let p=null;
     try{ p=document.caretRangeFromPoint?document.caretRangeFromPoint(e.clientX,e.clientY):null;
       if(!p&&document.caretPositionFromPoint){ const q=document.caretPositionFromPoint(e.clientX,e.clientY); if(q){ p=document.createRange(); p.setStart(q.offsetNode,q.offset); } } }catch(_){}
-    lc.style.pointerEvents='';
+    lc.style.pointerEvents=''; ed.style.zIndex=z0;
     if(p&&ed.contains(p.startContainer)){ p.collapse(true); sel.removeAllRanges(); sel.addRange(p); }
     else{ const k=document.createRange(); k.selectNodeContents(ed); k.collapse(false); sel.removeAllRanges(); sel.addRange(k); }
   }
@@ -1568,6 +1568,11 @@ function bindNote(){
   });
   view.addEventListener('input',e=>{ if(e.target.id==='memoText') memoChanged(); });
   view.addEventListener('focusin',e=>{ if(e.target.id==='memoText'&&!N.textMode){ N.textMode=true; noteTools(); } });
+  if(window.visualViewport){ const vv=window.visualViewport;
+    vv.addEventListener('resize',()=>{ const ed=$('#memoText'); if(!ed||document.activeElement!==ed) { N.kb=false; return; }
+      const open=vv.height<window.innerHeight*0.78;
+      if(open) N.kb=true; else if(N.kb){ N.kb=false; ed.blur(); window.getSelection().removeAllRanges(); } }); }
+  document.addEventListener('pointerdown',e=>{ const ed=$('#memoText'); if(ed&&document.activeElement===ed&&!e.target.closest('#notePage,#noteBar,#pageR .note-head')){ ed.blur(); window.getSelection().removeAllRanges(); } },true);
   view.addEventListener('focusout',e=>{ if(e.target.id==='memoText') setTimeout(()=>{ const ed=$('#memoText'); if(N.textMode&&document.activeElement!==ed){ N.textMode=false; noteTools(); } },180); });
   view.addEventListener('mousedown',e=>{ if(N.textMode&&e.target.closest('#noteBar button')) e.preventDefault(); });
   view.addEventListener('paste',e=>{ if(e.target.closest&&e.target.closest('#memoText')){ const cd=e.clipboardData; if(cd&&[...(cd.files||[])].some(f=>/^image\x2F/.test(f.type))) return; e.preventDefault(); const t=cd?cd.getData('text/plain'):''; if(t) document.execCommand('insertText',false,t); } });
