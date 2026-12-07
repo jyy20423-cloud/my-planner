@@ -954,7 +954,7 @@ function fetchView(view,arg){
   return api('getSettings');
 }
 async function load(fresh){
-  const id=++S.req, key=viewKey(), view=S.view, arg=view==='week'?S.weekStart:S.ym, seq0=S.opSeq||0;
+  const id=++S.req, key=viewKey(), view=S.view, arg=view==='week'?S.weekStart:S.ym, seq0=S.opSeq||0, t0=Date.now();
   setHeader();
   let painted=false;
   if(!fresh&&view!=='settings'){
@@ -967,6 +967,8 @@ async function load(fresh){
     const d=await fetchView(view,arg);
     if(id!==S.req) return;
     if(view!=='settings'&&(painted||fresh)&&S.data&&!S.data.skeleton&&(S.outbox.length||(S.opSeq||0)!==seq0)) return;
+    if(d&&typeof d==='object') d._t=t0;
+    if(d&&d.memo&&N.start===d.start&&(N.memoEditAt||0)>=t0){ d.memo.text=N.memoLocal!=null?N.memoLocal:d.memo.text; }
     S.cache[key]=d; if(view!=='settings') cacheSet(key,d);
     const same=painted&&!S.data.skeleton&&JSON.stringify(stripMemo(d))===JSON.stringify(stripMemo(S.data));
     if(!same){ if(S.composing&&view!=='settings') S.deferKey=key; else { applyData(d); render(); } }
@@ -1098,7 +1100,8 @@ function render(){
   if(S.view==='week'){
     const keep=$('#pageR')&&$('#pageL')&&N.start===S.data.start;
     if(keep){ $('#pageL').innerHTML=daysHTML(); const dk=$('#dock'); if(dk) dk.outerHTML=dockHTML();
-      const ta=$('#memoText'); const t=memoHTML((S.data.memo&&S.data.memo.text)||''); if(ta&&!N.memoT&&document.activeElement!==ta&&cleanHTML(ta.innerHTML)!==t){ ta.innerHTML=t; ta.classList.toggle('empty',!t); } }
+      const ta=$('#memoText'); const t=memoHTML((S.data.memo&&S.data.memo.text)||'');
+      if(ta&&!N.memoT&&!N.memoSaving&&document.activeElement!==ta&&(S.data._t||0)>(N.memoEditAt||0)&&cleanHTML(ta.innerHTML)!==t){ ta.innerHTML=t; ta.classList.toggle('empty',!t); } }
     else { flushNote(); v.innerHTML=dockHTML()+`<div class="spread" id="spread"><section class="page-l" id="pageL">${daysHTML()}</section>${noteHTML()}</div>`; initNote(); }
     autoFit();
   }else{
@@ -1186,7 +1189,7 @@ function initNote(){
   const live=$('#noteLive'); if(!live) return;
   nc=$('#noteInk'); nctx=nc.getContext('2d'); lc=live; lctx=live.getContext('2d');
   const m=S.data.memo||{};
-  N.start=S.data.start; N.strokes=[]; N.base=null; N.cur=null; N.sel=null; N.crop=null; N.full=false; N.ops=[]; N.redo=[];
+  N.start=S.data.start; N.strokes=[]; N.base=null; N.cur=null; N.sel=null; N.crop=null; N.memoEditAt=0; N.memoLocal=null; N.full=false; N.ops=[]; N.redo=[];
   N.imgs=(m.images||[]).map(x=>Object.assign({},x));
   if(m.drawing){const img=new Image();img.onload=()=>{if(N.start===S.data.start){N.base=img;nredraw();}};img.src=m.drawing;}
   if(m.lazy) loadMemoExtras(S.data.start);
@@ -1220,16 +1223,17 @@ function loadMemoExtras(start){
   const hit=S.memoCache[start];
   if(hit) applyMemoExtras(start,hit); else DB.get('m:'+start).then(x=>{ if(x&&!S.memoCache[start]){ S.memoCache[start]=x; applyMemoExtras(start,x); } });
   const pending=S.outbox.some(o=>/Drawing|NoteImage/.test(o.name)&&o.args[0]===start);
-  if(!pending) api('getMemo',start).then(x=>{ S.memoCache[start]=x; DB.set('m:'+start,x); applyMemoExtras(start,x); }).catch(()=>{});
+  const t0=Date.now();
+  if(!pending) api('getMemo',start).then(x=>{ if((N.imgEditAt||0)>t0&&N.start===start) x=Object.assign({},x,{images:N.imgs.map(i=>Object.assign({},i))}); S.memoCache[start]=x; DB.set('m:'+start,x); applyMemoExtras(start,x,t0); }).catch(()=>{});
 }
-function applyMemoExtras(start,x){
+function applyMemoExtras(start,x,t0){
   if(S.data&&S.data.start===start&&S.data.memo){ S.data.memo.drawing=x.drawing; S.data.memo.images=x.images; S.data.memo.lazy=false; }
   if(N.start!==start) return;
   if(!N.strokes.length&&!N.cur){
     if(x.drawing){ const img=new Image(); img.onload=()=>{ if(N.start===start&&!N.strokes.length&&!N.ops.length){ N.base=img; nredraw(); inkOps(); } }; img.src=x.drawing; }
     else { N.base=null; nredraw(); }
   }
-  if(!N.imgs.some(i=>i.uploading)){ N.imgs=(x.images||[]).map(i=>Object.assign({},i)); renderImgs(); }
+  if(!N.imgs.some(i=>i.uploading)&&!(t0&&(N.imgEditAt||0)>t0)&&!N.crop){ N.imgs=(x.images||[]).map(i=>Object.assign({},i)); renderImgs(); }
 }
 function layoutNote(){
   const st=$('#noteStage'),sc=$('#noteScale'),pg=$('#notePage'); if(!st) return;
@@ -1385,7 +1389,7 @@ function startImg(e,h){
     if(im.x!==o.x||im.y!==o.y||im.w!==o.w){syncImgs();write('updateNoteImage',N.start,im.id,{x:im.x,y:im.y,w:im.w,h:im.h}).catch(err=>toast('사진 위치 저장 실패: '+errMsg(err)));}};
   lc.addEventListener('pointermove',mv); lc.addEventListener('pointerup',up); lc.addEventListener('pointercancel',up);
 }
-function syncImgs(){ if(S.data&&S.data.start===N.start){S.data.memo=S.data.memo||{};S.data.memo.images=N.imgs.filter(x=>!x.uploading).map(x=>Object.assign({},x));} }
+function syncImgs(){ N.imgEditAt=Date.now(); if(S.data&&S.data.start===N.start){S.data.memo=S.data.memo||{};S.data.memo.images=N.imgs.filter(x=>!x.uploading).map(x=>Object.assign({},x));} }
 async function delImg(i){
   const im=N.imgs[i]; if(!im) return;
   N.imgs.splice(i,1); N.sel=null; renderImgs(); syncImgs();
@@ -1546,7 +1550,7 @@ function inkClear(){
   toast('필기를 모두 지웠어요 · 되돌리기로 살릴 수 있어요');
 }
 function nredraw(){ if(!nctx) return; nctx.clearRect(0,0,nc.width,nc.height); if(N.base){ const r=nc.width/N.base.width; nctx.drawImage(N.base,0,0,nc.width,N.base.height*r); } N.strokes.forEach(s=>nStroke(nctx,s)); }
-function schedSave(){ clearTimeout(N.saveT); setNoteState('…'); N.saveT=setTimeout(saveNote,1400); }
+function schedSave(){ clearTimeout(N.saveT); setNoteState('…'); N.saveT=setTimeout(saveNote,800); }
 function saveNote(){
   clearTimeout(N.saveT); N.saveT=null; if(!nc||!N.start) return;
   const start=N.start, empty=!N.base&&!N.strokes.length, url=empty?'':nc.toDataURL('image/png');
@@ -1566,11 +1570,16 @@ function memoChanged(){
   ta.classList.toggle('empty',!ta.textContent&&!ta.querySelector('li'));
   setNoteState(ta.scrollHeight>ta.clientHeight+2?'메모 칸이 가득 찼어요':'입력 중…');
   clearTimeout(N.memoT); const start=N.start,text=memoValue();
-  N.memoT=setTimeout(()=>{N.memoT=null;saveMemo(start,text);},900);
+  N.memoEditAt=Date.now(); N.memoLocal=text;
+  eachCache(d=>{ if(d.start===start&&d.memo){ d.memo.text=text; return true; } return false; });
+  if(S.data&&S.data.start===start&&S.data.memo) S.data.memo.text=text;
+  N.memoT=setTimeout(()=>{N.memoT=null;saveMemo(start,text);},500);
 }
 function saveMemo(start,text){
-  write('saveMemoText',start,text).then(()=>{ if(S.data&&S.data.start===start){S.data.memo=S.data.memo||{};S.data.memo.text=text;} if(N.start===start) setNoteState('저장됨'); })
-    .catch(err=>toast('메모 저장 실패: '+errMsg(err)));
+  N.memoSaving=(N.memoSaving||0)+1; if(N.start===start) setNoteState('저장 중…');
+  write('saveMemoText',start,text).then(()=>{ if(N.start===start&&!N.memoT&&N.memoSaving<=1) setNoteState('저장됨'); })
+    .catch(err=>toast('메모 저장 실패: '+errMsg(err)))
+    .finally(()=>{ N.memoSaving=Math.max(0,(N.memoSaving||0)-1); N.memoEditAt=Date.now(); });
 }
 function toggleFull(on){
   const pr=$('#pageR'); if(!pr) return;
@@ -1607,6 +1616,9 @@ function bindNote(){
       const open=vv.height<window.innerHeight*0.78;
       if(open) N.kb=true; else if(N.kb){ N.kb=false; ed.blur(); window.getSelection().removeAllRanges(); } }); }
   document.addEventListener('pointerdown',e=>{ const ed=$('#memoText'); if(ed&&document.activeElement===ed&&!e.target.closest('#notePage,#noteBar,#pageR .note-head')){ ed.blur(); window.getSelection().removeAllRanges(); } },true);
+  view.addEventListener('focusout',e=>{ if(e.target.id==='memoText'&&N.memoT){ clearTimeout(N.memoT); N.memoT=null; saveMemo(N.start,memoValue()); } });
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) flushSaves(); });
+  window.addEventListener('pagehide',()=>flushSaves());
   view.addEventListener('focusout',e=>{ if(e.target.id==='memoText') setTimeout(()=>{ const ed=$('#memoText'); if(N.textMode&&document.activeElement!==ed){ N.textMode=false; noteTools(); } },180); });
   view.addEventListener('mousedown',e=>{ if(N.textMode&&e.target.closest('#noteBar button')) e.preventDefault(); });
   view.addEventListener('paste',e=>{ if(e.target.closest&&e.target.closest('#memoText')){ const cd=e.clipboardData; if(cd&&[...(cd.files||[])].some(f=>/^image\x2F/.test(f.type))) return; e.preventDefault(); const t=cd?cd.getData('text/plain'):''; if(t) document.execCommand('insertText',false,t); } });
@@ -2191,7 +2203,7 @@ const Mock=(()=>{
 })();
 
 
-if(isMock) window.__mp={S,setNet,flushOutbox,get outbox(){return S.outbox;}};
+if(isMock) window.__mp={S,setNet,flushOutbox,load,get outbox(){return S.outbox;}};
 init();
 })();
 </script>
