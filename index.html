@@ -209,7 +209,9 @@ body.loading .page-l .dl:empty{background-image:linear-gradient(90deg,transparen
 .note-ink,.note-live{position:absolute;left:0;top:0;width:100%;height:100%}
 .note-ink{pointer-events:none}
 .page-r.full{position:fixed;inset:0;height:auto!important;max-height:none!important;z-index:70;border:0;border-radius:0;padding:max(14px,env(safe-area-inset-top)) 18px max(14px,env(safe-area-inset-bottom));background:var(--bg)}
-.page-r.full .note-stage{align-items:center}
+.page-r.full .note-stage{align-items:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.fit-btn{height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:650;color:var(--ink2);white-space:nowrap;margin-right:4px}
+.fit-btn[hidden]{display:none}
 .note-stage{align-items:flex-start}
 .page-r:not(.full) .note-stage{justify-content:center}
 .note-kicker,.note-range{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -770,7 +772,7 @@ async function flushOutbox(){
       const op=S.outbox[0];
       const args=JSON.parse(JSON.stringify(op.args).replace(/"(tmp-[a-z0-9]+)"/g,(m,id)=>S.idMap[id]?'"'+S.idMap[id]+'"':m));
       let stop=false;
-      try{ const r=await api(op.name,...args); if(op.tmp&&r&&r.id) S.idMap[op.tmp]=r.id; }
+      try{ const r=await api(op.name,...args); if(op.tmp&&r&&r.id){ S.idMap[op.tmp]=r.id; renameId(op.tmp,r.id); } }
       catch(e){ if(e.offline){ stop=true; S.hadOffline=true; } else toast('저장하지 못한 항목이 있어요: '+errMsg(e)); }
       if(stop) break;
       S.outbox.shift(); outboxSave(); did++;
@@ -798,6 +800,13 @@ function queueOp(name,args){
 
 function eachCache(fn){ Object.keys(S.cache).forEach(k=>{ const d=S.cache[k]; if(d&&fn(d,k)) cacheSet(k,d); }); }
 function taskLists(d){ const L=[]; (d.days||[]).forEach(x=>L.push({date:x.date,list:x.tasks})); if(d.undated) L.push({date:'',list:d.undated}); if(d.tasks) L.push({date:null,list:d.tasks}); return L; }
+function renameId(a,b){
+  const fix=o=>{ if(!o||typeof o!=='object') return; if(o.id===a) o.id=b; if(o.parent===a) o.parent=b; };
+  Object.values(S.cache).forEach(d=>{ if(!d) return; taskLists(d).forEach(o=>o.list.forEach(fix)); (d.days||[]).forEach(x=>(x.events||[]).forEach(fix)); });
+  if(S.data){ taskLists(S.data).forEach(o=>o.list.forEach(fix)); (S.data.days||[]).forEach(x=>(x.events||[]).forEach(fix)); }
+  document.querySelectorAll(`[data-id="${a}"]`).forEach(el=>el.dataset.id=b);
+  if(E&&E.task&&E.task.id===a) E.task.id=b;
+}
 function findTaskAny(id){ let f=null; Object.values(S.cache).forEach(d=>d&&taskLists(d).forEach(o=>{ const t=o.list.find(x=>x.id===id); if(t&&!f) f=JSON.parse(JSON.stringify(t)); })); return f; }
 function removeTask(id){ eachCache(d=>{ let ch=false; taskLists(d).forEach(o=>{ const i=o.list.findIndex(x=>x.id===id); if(i>=0){ o.list.splice(i,1); ch=true; } }); return ch; }); }
 function insertTask(t){ eachCache(d=>{ let ch=false; taskLists(d).forEach(o=>{ if(o.date===null||o.date===(t.date||'')){ o.list.push(JSON.parse(JSON.stringify(t))); ch=true; } }); return ch; }); }
@@ -1144,7 +1153,7 @@ function daysHTML(){
 }
 
 
-const NP={W:460,H:760,K:2,TOP:44,LH:32};
+const NP={W:460,H:760,K:(()=>{ try{ const big=Math.max(screen.width||0,screen.height||0); return big>=1000?4:3; }catch(_){ return 3; } })(),TOP:44,LH:32};
 const N={ops:[],redo:[],mode:'text',tool:'pen',color:'#1B1E24',size:2,strokes:[],base:null,cur:null,penSeen:false,finger:false,start:null,saveT:null,lastStroke:0,full:false,imgs:[],sel:null,ro:null,memoT:null};
 const INKS=['#1B1E24','#2F5FA8','#C2453A','#2F8F6B','#A9824A','#F0C419'];
 const NSIZES=[[1.2,4],[2,6],[3.4,9]];
@@ -1159,6 +1168,7 @@ function noteHTML(){
       <span class="note-state" id="noteState"></span><span class="spacer"></span>
       <button class="ntool lockbtn${S.data.secret?' has':''}" data-n="secret" id="lockBtn" title="비밀 메모">${svg(I.lock,18,2)}</button>
       <div class="ink-ops" id="inkOps"></div>
+      <button class="fit-btn" data-n="fitpage" id="fitBtn" hidden></button>
       <button class="ntool" data-n="full" id="fullBtn" title="크게 보기">${svg(I.expand,18,2)}</button>
     </div>
     <div class="note-bar" id="noteBar"></div>
@@ -1225,7 +1235,7 @@ function layoutNote(){
   const st=$('#noteStage'),sc=$('#noteScale'),pg=$('#notePage'); if(!st) return;
   const stacked=!spreadMQ.matches&&!N.full;
   const W=st.clientWidth; let s;
-  if(N.full){ const H=st.clientHeight||NP.H; s=Math.min(W/NP.W,H/NP.H,3); st.style.height=''; }
+  if(N.full){ const H=st.clientHeight||NP.H, fw=Math.min(W/NP.W,2.6), fp=Math.min(W/NP.W,H/NP.H,3); s=N.fitPage?fp:fw; st.style.height=''; }
   else if(stacked){ s=Math.min(W/NP.W,1.45); st.style.height=Math.round(NP.H*s)+'px'; }
   else{ const ws=Math.min(W/NP.W,1.6), H=st.clientHeight, hs=H?H/NP.H:ws; s=hs>=ws*.62?Math.min(ws,hs):ws; st.style.height=''; }
   s=Math.max(s,.3);
@@ -1277,6 +1287,7 @@ function noteTools(){
   const pg=$('#notePage'); if(!pg) return;
   lc.style.touchAction='pan-y';
   $('#fullBtn').innerHTML=N.full?svg(I.shrink,16,2.2)+'<span>돌아가기</span>':svg(I.expand,18,2); $('#fullBtn').title=N.full?'돌아가기':'크게 보기';
+  const fpb=$('#fitBtn'); if(fpb){ fpb.hidden=!N.full; fpb.textContent=N.fitPage?'크게 보기':'한 장 보기'; }
   if(N.crop){ $('#noteBar').innerHTML=`<span class="nhint">${svg(I.crop,15,2.2)} 모서리를 끌어 자르고, 안쪽을 끌어 옮겨요</span><span class="ncrop-act"><button class="nbtn ghost" data-n="cropreset">원래대로</button><button class="nbtn ghost" data-n="cropcancel">취소</button><button class="nbtn" data-n="cropdone">완료</button></span>`; return; }
   if(N.textMode){ $('#noteBar').innerHTML=textTools(); return; }
   const t=(v,ic,l)=>`<button class="ntool${N.tool===v?' on':''}" data-n="tool" data-v="${v}" title="${l}">${svg(ic,19,1.9)}</button>`;
@@ -1488,9 +1499,10 @@ function nClick(e){
 }
 function nStyle(ctx,s,p){
   ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=1;
-  if(s.tool==='eraser'){ctx.globalCompositeOperation='destination-out';ctx.strokeStyle=ctx.fillStyle='#000';ctx.lineWidth=s.size*12;}
-  else if(s.tool==='hl'){ctx.globalCompositeOperation='source-over';ctx.strokeStyle=ctx.fillStyle=s.color;ctx.globalAlpha=.3;ctx.lineWidth=s.size*10;}
-  else{ctx.globalCompositeOperation='source-over';ctx.strokeStyle=ctx.fillStyle=s.color;ctx.lineWidth=s.size*(1.1+p*2.4);}
+  const k=NP.K/2;
+  if(s.tool==='eraser'){ctx.globalCompositeOperation='destination-out';ctx.strokeStyle=ctx.fillStyle='#000';ctx.lineWidth=s.size*12*k;}
+  else if(s.tool==='hl'){ctx.globalCompositeOperation='source-over';ctx.strokeStyle=ctx.fillStyle=s.color;ctx.globalAlpha=.3;ctx.lineWidth=s.size*10*k;}
+  else{ctx.globalCompositeOperation='source-over';ctx.strokeStyle=ctx.fillStyle=s.color;ctx.lineWidth=s.size*(1.1+p*2.4)*k;}
 }
 const nMid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
 function nSeg(ctx,s,i){
@@ -1578,6 +1590,7 @@ function bindNote(){
     else if(a==='cropdone') endCrop(true);
     else if(a==='cropcancel') endCrop(false);
     else if(a==='cropreset'&&N.crop){ N.crop.c=[0,0,0,0]; const b=$('#cropBox'); if(b) b.style.cssText=cropBoxCss(N.crop.c); const ci=$('#cropIn'); if(ci) ci.style.cssText=cropCss(N.crop.c); }
+    else if(a==='fitpage'){ N.fitPage=!N.fitPage; noteTools(); requestAnimationFrame(layoutNote); }
     else if(a==='full') toggleFull();
     else if(a==='tool'){N.tool=b.dataset.v;noteTools();}
     else if(a==='color'){N.color=b.dataset.v;if(N.tool==='eraser')N.tool='pen';noteTools();}
@@ -1606,7 +1619,7 @@ function bindNote(){
 
 function openSearch(){
   const o=$('#search'); o.classList.add('open'); document.body.style.overflow='hidden';
-  const q=$('#searchQ'); q.value=S.lastQ||''; setTimeout(()=>q.focus(),30); if(q.value) runSearch(q.value);
+  const q=$('#searchQ'); q.value=S.lastQ||''; setTimeout(()=>{ q.focus(); try{q.select();}catch(_){} },30); if(q.value) runSearch(q.value);
 }
 function closeSearch(){ $('#search').classList.remove('open'); document.body.style.overflow=N.full?'hidden':''; }
 let searchT,searchId=0;
@@ -1945,8 +1958,9 @@ async function delSub(id){
   catch(e){ toast('삭제 실패: '+errMsg(e)); }
 }
 async function toggleTask(id){
-  const t=findTask(id); if(!t)return;
-  const p=t.parent?findTask(t.parent):null, pWas=p&&p.done;
+  id=S.idMap[id]||id;
+  const t=findTaskAny(id)||findTask(id); if(!t)return;
+  const p=t.parent?(findTaskAny(t.parent)||findTask(t.parent)):null, pWas=p&&p.done;
   try{ await write('toggleTask',id,!t.done); await reload(); }
   catch(e){ toast('저장 실패: '+errMsg(e)); return; }
   if(p){ const p2=findTask(p.id); if(p2&&p2.done&&!pWas) toast(`세부 할 일을 다 해서 '${p2.title}'${josa(p2.title)} 완료했어요`); }
