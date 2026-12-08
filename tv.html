@@ -183,7 +183,7 @@ body.moving .fs-btn{opacity:1}
 <script>
 (function(){
   function show(m){var b=document.getElementById('errbar');if(!b){b=document.createElement('div');b.id='errbar';b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#B4322A;color:#fff;font:600 15px/1.5 -apple-system,sans-serif;padding:12px 14px;border-radius:12px';document.body.appendChild(b);}b.textContent='화면 오류: '+m;}
-  window.addEventListener('error',function(e){show((e.message||'오류')+(e.lineno?' (줄 '+e.lineno+')':''));});
+  window.addEventListener('error',function(e){var m=e.message||''; if(/ResizeObserver loop|^Script error\.?$/i.test(m)) return; show((m||'오류')+(e.lineno?' (줄 '+e.lineno+')':''));});
   window.addEventListener('unhandledrejection',function(e){var r=e.reason;show(r&&r.message?r.message:String(r));});
 })();
 </script>

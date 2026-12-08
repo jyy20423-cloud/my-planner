@@ -650,9 +650,10 @@ button,.btn,.lk,.chip,.today-btn,.seg button,.btn-primary,.nbtn,.pk,.hl-btn,.sec
     if(!b){b=document.createElement('div');b.id='errbar';
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:9999;background:#B4322A;color:#fff;font:600 13px/1.5 -apple-system,sans-serif;padding:12px 14px;border-radius:12px;white-space:pre-wrap;box-shadow:0 8px 24px rgba(0,0,0,.25)';
       document.body.appendChild(b);}
-    b.textContent='화면 오류: '+m+'\n이 화면을 캡처해서 보내 주세요.';
+    b.textContent='화면 오류: '+m+'\n이 화면을 캡처해서 보내 주세요. (누르면 닫혀요)'; b.onclick=function(){b.remove();}; clearTimeout(b._t); b._t=setTimeout(function(){ if(b.parentNode) b.remove(); },15000);
   }
-  window.addEventListener('error',function(e){show((e.message||'알 수 없는 오류')+(e.lineno?' (줄 '+e.lineno+':'+(e.colno||0)+')':''));});
+  var IGN=/ResizeObserver loop|^Script error\.?$/i;
+  window.addEventListener('error',function(e){var m=e.message||''; if(IGN.test(m)) return; show((m||'알 수 없는 오류')+(e.lineno?' (줄 '+e.lineno+':'+(e.colno||0)+')':''));});
   window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('비동기 오류: '+(r&&r.message?r.message:String(r)));});
 })();
 </script>
@@ -1205,7 +1206,8 @@ function initNote(){
   live.addEventListener('touchmove',stylusGuard,{passive:false});
   $('#imgFile').addEventListener('change',onImgFile);
   if(N.ro) N.ro.disconnect();
-  N.ro=new ResizeObserver(()=>layoutNote()); N.ro.observe($('#noteStage'));
+  let roW=0,roH=0,roF=0;
+  N.ro=new ResizeObserver(en=>{ const r=en[0]&&en[0].contentRect; if(!r) return; const w=Math.round(r.width),h=Math.round(r.height); if(w===roW&&h===roH) return; roW=w; roH=h; cancelAnimationFrame(roF); roF=requestAnimationFrame(()=>layoutNote()); }); N.ro.observe($('#noteStage'));
   renderImgs(); noteTools(); layoutNote(); nredraw(); inkOps();
 }
 
