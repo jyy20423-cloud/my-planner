@@ -373,6 +373,9 @@ button,.btn,.lk,.chip,.today-btn,.seg button,.btn-primary,.nbtn,.pk,.hl-btn,.sec
   .today-btn{padding:0 clamp(9px,1.2vw,14px);margin-left:2px}
   .btn-primary{padding:0 12px 0 10px}
 }
+@media (min-width:721px) and (max-width:1320px) and (orientation:landscape){
+  .spread{grid-template-columns:minmax(0,1.3fr) minmax(340px,1fr)!important}
+}
 @media (min-width:721px) and (max-width:1100px){
   .note-head{gap:2px}
   .note-head .note-state,.note-head .spacer{display:none}
@@ -1243,7 +1246,7 @@ function layoutNote(){
   const W=st.clientWidth; let s;
   if(N.full){ const H=st.clientHeight||NP.H, fw=Math.min(W/NP.W,2.6), fp=Math.min(W/NP.W,H/NP.H,3); s=N.fitPage?fp:fw; st.style.height=''; }
   else if(stacked){ s=Math.min(W/NP.W,1.45); st.style.height=Math.round(NP.H*s)+'px'; }
-  else{ const ws=Math.min(W/NP.W,1.6), H=st.clientHeight, hs=H?H/NP.H:ws; s=hs>=ws*.62?Math.min(ws,hs):ws; st.style.height=''; }
+  else{ s=Math.min(W/NP.W,1.6); st.style.height=''; }
   s=Math.max(s,.3);
   sc.style.width=NP.W*s+'px'; sc.style.height=NP.H*s+'px'; pg.style.transform=`scale(${s})`; N.scale=s;
 }
