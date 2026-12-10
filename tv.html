@@ -299,13 +299,13 @@ function fitList(box){
 function renderMemo(){
   const m=D.memo||{}, s=D.start, e=addD(s,6);
   $('#memoRange').textContent=`${md(s)} – ${md(e)}`;
-  const txt=memoPlain(m.text||''), ink=m.drawing||(m.images&&m.images.length);
+  const txt=memoPlain(m.text||''), ink=m.images&&m.images.length;
   const w=$('#memoWrap');
   if(!txt.trim()&&!ink){ w.style.gridTemplateColumns='1fr'; w.innerHTML='<div class="memo-empty">이번 주 메모가 아직 없어요</div>'; return; }
   w.style.gridTemplateColumns=ink?(txt.trim()?'minmax(0,1fr) auto':'1fr'):'1fr';
   w.innerHTML=(txt.trim()?`<div class="memo-big memo-rt">${memoHTML(m.text)}</div>`:'')+(ink?`<div class="memo-ink" id="memoInk"><div class="memo-scale" id="memoScale"><div class="memo-page" id="memoPage">
     ${(m.images||[]).map(im=>`<div class="memo-img" style="left:${im.x}px;top:${im.y}px;width:${im.w}px;height:${im.h}px"><img src="${im.src}" alt="" style="${tvCrop(im.crop)}"></div>`).join('')}
-    ${m.drawing?`<img class="memo-draw" src="${m.drawing}" alt="">`:''}</div></div></div>`:'');
+</div></div></div>`:'');
   fitMemo();
 }
 function fitMemo(){
