@@ -1,4 +1,4 @@
-const V = 'mp-shell-v2';
+const V = 'mp-shell-v3';
 const FONTS = 'mp-fonts';
 const SHELL = ['./', './index.html', './tv.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './icon-tv-180.png',
   'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css'];
